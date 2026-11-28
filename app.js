@@ -1,7 +1,7 @@
 const API_URL = 'https://v3d-dashboard-kappa.vercel.app/api';
 
 // Configure com DDI + DDD + número, apenas dígitos (ex.: 5582999999999).
-const WHATSAPP_NUMBER = 5582996177211;
+const WHATSAPP_NUMBER = 558296264859;
 const $ = (selector) => document.querySelector(selector);
 
 const normalize = (value) => String(value ?? '')
@@ -51,6 +51,8 @@ function setupReveals() {
     reveal(document.querySelector('.hero-copy'), { variant: 'left' });
     reveal(document.querySelector('.hero-image'), { variant: 'right', delay: 150 });
     reveal(document.querySelector('.ribbon'));
+    reveal(document.querySelector('.christmas-image'), { variant: 'left' });
+    reveal(document.querySelector('.christmas-copy'), { variant: 'right', delay: 150 });
     document.querySelectorAll('.section-top, .catalog-note, .toolbar, .filters, .results, .collection-more, .custom > div:first-child, .how > .eyebrow, .how > h2, footer')
         .forEach((element, index) => reveal(element, { delay: (index % 3) * 80 }));
     document.querySelectorAll('.steps article')
@@ -64,6 +66,15 @@ function revealCards() {
 }
 
 let products = [];
+
+function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+}
+
 let category = 'Todos';
 let onlyFav = false;
 let favorites;
@@ -208,15 +219,40 @@ async function loadProducts() {
     }
 
     products = Array.isArray(data) ? data : Array.isArray(data.products) ? data.products : Array.isArray(data.produtos) ? data.produtos : [];
+    shuffle(products);
     renderFilters();
     render();
 
-    const featured = products.find((product) => product.has_image && product.image) || products[0];
+    // O hero mostra a foto do presépio completo.
+    const featured = findProduct('presepio', 'completo')
+        || products.find((product) => product.has_image && product.image) || products[0];
     const heroButton = $('#hero-product');
     if (featured && heroButton) {
         heroButton.dataset.product = featured.id;
         heroButton.setAttribute('aria-label', `Ver ${featured.name}`);
     }
+    setupChristmas(findNativity());
+}
+
+// Primeiro produto cujo nome contém todos os termos (sem acento, minúsculos).
+function findProduct(...terms) {
+    return products.find((product) => terms.every((term) => normalize(product.name).includes(term)));
+}
+
+// Produto do destaque de Natal: o Presépio Natalino Iluminado.
+function findNativity() {
+    return findProduct('presepio', 'iluminado');
+}
+
+function setupChristmas(product) {
+    const details = $('#christmas-details');
+    const price = $('#christmas-price');
+    if (!details || !product) return;
+
+    details.dataset.product = product.id;
+    details.hidden = false;
+    price.textContent = money(product.price);
+    price.hidden = false;
 }
 
 document.addEventListener('click', (event) => {
@@ -258,6 +294,13 @@ $('#saved').addEventListener('click', () => {
     $('#colecao').scrollIntoView({ behavior: 'smooth' });
 });
 $('#custom-open')?.addEventListener('click', () => openRequest());
+$('#christmas-order')?.addEventListener('click', () => {
+    const product = findNativity();
+    openRequest(product);
+    if (!product) {
+        $('#request-form').elements.idea.value = 'Tenho interesse no Presépio Natalino Iluminado. Gostaria de confirmar disponibilidade, valor e prazo.';
+    }
+});
 
 document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
