@@ -59,6 +59,50 @@ function setupReveals() {
         .forEach((element, index) => reveal(element, { delay: index * 120 }));
 }
 
+// Faixa verde rolando sem parar. Cada bloco repete os itens até ser mais largo
+// que a faixa, e o trilho tem dois blocos iguais: quando o primeiro sai por um
+// lado, o segundo já está entrando pelo outro, então a faixa nunca fica vazia.
+function setupMarquee() {
+    const ribbon = document.querySelector('.ribbon');
+    if (!ribbon || reducedMotion) return;
+
+    const items = [...ribbon.children];
+    const track = document.createElement('div');
+    track.className = 'ribbon-track';
+    ribbon.replaceChildren(track);
+    ribbon.classList.add('is-marquee');
+
+    const SPEED = 60; // pixels por segundo
+    let lastWidth = 0;
+
+    const build = () => {
+        const width = ribbon.clientWidth;
+        if (width === lastWidth) return;
+        lastWidth = width;
+
+        const group = document.createElement('div');
+        group.className = 'ribbon-group';
+        track.replaceChildren(group);
+        group.append(...items.map((item) => item.cloneNode(true)));
+        // A trava evita loop infinito se a faixa estiver escondida (largura 0).
+        while (group.offsetWidth > 0 && group.offsetWidth < width) {
+            items.forEach((item) => {
+                const extra = item.cloneNode(true);
+                extra.setAttribute('aria-hidden', 'true');
+                group.append(extra);
+            });
+        }
+
+        const copy = group.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        track.append(copy);
+        track.style.animationDuration = `${group.offsetWidth / SPEED}s`;
+    };
+
+    build();
+    window.addEventListener('resize', build);
+}
+
 function revealCards() {
     document.querySelectorAll('#products .card').forEach((card, index) => {
         reveal(card, { delay: (index % 4) * 90, variant: 'scale' });
@@ -271,6 +315,7 @@ document.addEventListener('click', (event) => {
             // Local storage may be unavailable in private browsing contexts.
         }
         render();
+        if (favorites.has(id)) document.querySelector(`[data-fav="${id}"]`)?.classList.add('pop');
     } else if (button.hasAttribute('data-category')) {
         category = button.dataset.category;
         onlyFav = false;
@@ -334,5 +379,6 @@ Cor desejada: ${color}`;
 });
 
 
+setupMarquee();
 setupReveals();
 loadProducts();
