@@ -1259,8 +1259,7 @@ button:hover {
 
     .primary {
         max-width: 100%;
-        gap: 16px;
-        padding: 15px 18px
+        gap: 16px
     }
 
     .hero-note {
@@ -1711,26 +1710,40 @@ nav a:hover::after {
     70%, 100% { box-shadow: 0 0 0 9px #9af34500 }
 }
 
-/* Botões principais sobem um pouco e o ícone avança. */
+/* Botões principais: minimalistas, verde sólido, ícone que avança ao passar o mouse. */
 .primary {
-    transition: background .25s, transform .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s
+    border-radius: 8px;
+    padding: 16px 22px;
+    gap: 18px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background .2s, transform .2s cubic-bezier(.22, 1, .36, 1)
 }
 
 .primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px -8px #9af34588
+    background: #b0ff66;
+    filter: none;
+    transform: translateY(-1px)
 }
 
 .primary:active {
-    transform: translateY(0)
+    transform: none
 }
 
 .primary i {
+    font-size: 15px;
     transition: transform .25s cubic-bezier(.22, 1, .36, 1)
 }
 
 .primary:hover i {
-    transform: translate(3px, -3px)
+    transform: translateX(3px)
+}
+
+@media (max-width: 650px) {
+    .primary {
+        padding: 14px 18px;
+        gap: 14px
+    }
 }
 
 .outline {

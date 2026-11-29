@@ -228,6 +228,39 @@ function openProduct(id) {
     $('#detail').showModal();
 }
 
+function openWhatsApp(message) {
+    if (!/^\d{12,15}$/.test(WHATSAPP_NUMBER)) return false;
+    // O preço formatado usa espaço não separável ("R$ 80,00"); troca por espaço comum.
+    message = message.replace(/ /g, ' ');
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    return true;
+}
+
+// Abre o WhatsApp direto com a mensagem do produto (*texto* fica em negrito no WhatsApp).
+function orderProduct(product, fallbackName = 'produto') {
+    // Sem emojis: o WhatsApp Web corrompe alguns que chegam pelo link do wa.me.
+    const lines = product
+        ? [
+            `*Produto:* ${product.name}`,
+            `*Valor:* ${money(product.price)}`,
+            `*Código:* ${product.id}`,
+        ]
+        : [`*Produto:* ${fallbackName}`];
+
+    const opened = openWhatsApp([
+        'Olá, V3D!',
+        '',
+        'Vi este produto no site e tenho interesse:',
+        '',
+        ...lines,
+        '',
+        'Poderia me informar a disponibilidade, as opções de cor e o prazo de entrega?',
+        '',
+        'Obrigado(a)!',
+    ].join('\n'));
+    if (!opened) alert('Número do WhatsApp não configurado.');
+}
+
 function openRequest(product) {
     if ($('#detail').open) $('#detail').close();
     $('#request-form').reset();
@@ -321,7 +354,7 @@ document.addEventListener('click', (event) => {
         onlyFav = false;
         render();
     } else if (button.hasAttribute('data-request')) {
-        openRequest(products.find((product) => Number(product.id) === Number(button.dataset.request)));
+        orderProduct(products.find((product) => Number(product.id) === Number(button.dataset.request)));
     } else if (button.classList.contains('close')) {
         button.closest('dialog').close();
     }
@@ -340,11 +373,7 @@ $('#saved').addEventListener('click', () => {
 });
 $('#custom-open')?.addEventListener('click', () => openRequest());
 $('#christmas-order')?.addEventListener('click', () => {
-    const product = findNativity();
-    openRequest(product);
-    if (!product) {
-        $('#request-form').elements.idea.value = 'Tenho interesse no Presépio Natalino Iluminado. Gostaria de confirmar disponibilidade, valor e prazo.';
-    }
+    orderProduct(findNativity(), 'Presépio Natalino Iluminado');
 });
 
 document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
@@ -361,21 +390,21 @@ $('#request-form').addEventListener('submit', (event) => {
     const idea = String(form.get('idea') || '').trim();
     const color = String(form.get('color') || 'Não informada');
 
-    const message = `Olá! Gostaria de solicitar um orçamento na V3D.
+    const message = [
+        'Olá, V3D!',
+        '',
+        'Gostaria de solicitar um orçamento de uma peça personalizada:',
+        '',
+        `*Nome:* ${name}`,
+        `*Ideia:* ${idea}`,
+        `*Cor desejada:* ${color}`,
+        '',
+        'Obrigado(a)!',
+    ].join('\n');
 
-Nome: ${name}
-Pedido: ${idea}
-Cor desejada: ${color}`;
-
-    if (!/^\d{12,15}$/.test(WHATSAPP_NUMBER)) {
-        $('#form-status').textContent =
-            'Número do WhatsApp não configurado.';
-        return;
+    if (!openWhatsApp(message)) {
+        $('#form-status').textContent = 'Número do WhatsApp não configurado.';
     }
-
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-
-    window.open(url, '_blank', 'noopener,noreferrer');
 });
 
 
