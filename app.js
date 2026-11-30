@@ -187,14 +187,29 @@ function filtered() {
 }
 
 function renderFilters() {
-    const tags = [...new Set(products.flatMap(productTags).filter(Boolean))]
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-    const categories = ['Todos', ...(products.some((product) => product.on_sale) ? [OFFERS] : []), ...tags];
+    // Desconto de campanha de cada etiqueta (0 = sem desconto).
+    const discounts = new Map([...new Set(products.flatMap(productTags).filter(Boolean))].map((tag) => [
+        tag,
+        bestDiscount(products.filter((product) => matchesCategory(product, tag)), tag),
+    ]));
+    const byName = (a, b) => a.localeCompare(b, 'pt-BR');
+    const allTags = [...discounts.keys()];
+    // Etiquetas com desconto vêm logo depois de "Todos" (maior desconto primeiro);
+    // depois o filtro "Ofertas" e as demais etiquetas em ordem alfabética.
+    const withDiscount = allTags.filter((tag) => discounts.get(tag) > 0)
+        .sort((a, b) => discounts.get(b) - discounts.get(a) || byName(a, b));
+    const others = allTags.filter((tag) => !discounts.get(tag)).sort(byName);
+    const categories = [
+        'Todos',
+        ...withDiscount,
+        ...(products.some((product) => product.on_sale) ? [OFFERS] : []),
+        ...others,
+    ];
 
     $('#filters').innerHTML = categories.map((item) => {
         const items = products.filter((product) => matchesCategory(product, item));
         // Etiqueta com campanha feita para ela mostra o desconto da campanha.
-        const best = item === 'Todos' || item === OFFERS ? 0 : bestDiscount(items, item);
+        const best = discounts.get(item) || 0;
         const classes = [
             item === category ? 'active' : '',
             item === OFFERS ? 'filter-offers' : '',
