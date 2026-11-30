@@ -2136,9 +2136,12 @@ a.outline {
     color: #272e21
 }
 
+/* Vermelho escuro com texto branco (contraste ~6,5:1) e contorno claro
+   para não se perder sobre fotos claras ou avermelhadas. */
 .badge-sale {
-    background: #ff5a4f;
-    color: #fff
+    background: #b42318;
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .55), 0 2px 6px rgba(0, 0, 0, .45)
 }
 
 .badge-new {
@@ -2201,9 +2204,9 @@ a.outline {
     font-size: 18px
 }
 
-.filters button.filter-offers:not(.active) {
-    border-color: #ff7a70;
-    color: #ffb1aa
+/* Filtro "Ofertas": igual aos outros, só o ícone em vermelho */
+.filters button.filter-offers:not(.active) i {
+    color: #ff8a80
 }
 
 .coupon-form {
@@ -2270,4 +2273,40 @@ a.outline {
 .christmas-actions .primary:disabled {
     opacity: .5;
     cursor: not-allowed
+}
+
+/* Etiqueta com produto em oferta: o botão fica igual aos outros e, no lugar
+   do número de produtos, aparece o maior desconto dela numa pílula vermelha. */
+.filters button.has-offer {
+    display: inline-flex;
+    align-items: center;
+    padding-right: 8px
+}
+
+.filters button.has-offer:not(.active) {
+    color: var(--white)
+}
+
+.filter-offer {
+    margin-left: 10px;
+    padding: 3px 9px;
+    border-radius: 30px;
+    background: #b42318;
+    color: #fff;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap
+}
+
+@media (max-width:650px) {
+    .filters button.has-offer {
+        padding-right: 6px
+    }
+
+    .filter-offer {
+        margin-left: 7px;
+        padding: 2px 7px
+    }
 }

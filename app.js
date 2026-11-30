@@ -191,12 +191,32 @@ function renderFilters() {
         .sort((a, b) => a.localeCompare(b, 'pt-BR'));
     const categories = ['Todos', ...(products.some((product) => product.on_sale) ? [OFFERS] : []), ...tags];
 
-    $('#filters').innerHTML = categories.map((item) => `
-        <button type="button" data-category="${escapeHTML(item)}" class="${item === category ? 'active' : ''}${item === OFFERS ? ' filter-offers' : ''}" aria-pressed="${item === category}">
+    $('#filters').innerHTML = categories.map((item) => {
+        const items = products.filter((product) => matchesCategory(product, item));
+        // Etiqueta com produto em oferta ganha um selo com o maior desconto dela.
+        const best = item === 'Todos' || item === OFFERS ? 0 : bestDiscount(items);
+        const classes = [
+            item === category ? 'active' : '',
+            item === OFFERS ? 'filter-offers' : '',
+            best ? 'has-offer' : '',
+        ].filter(Boolean).join(' ');
+        const label = `${item}, ${items.length} ${items.length === 1 ? 'produto' : 'produtos'}${best ? `, em oferta com até ${best}% de desconto` : ''}`;
+
+        return `
+        <button type="button" data-category="${escapeHTML(item)}" class="${classes}" aria-pressed="${item === category}" aria-label="${escapeHTML(label)}">
             ${item === OFFERS ? '<i class="fa-solid fa-tag" aria-hidden="true"></i> ' : ''}${escapeHTML(item)}
-            <span>${products.filter((product) => matchesCategory(product, item)).length}</span>
-        </button>
-    `).join('');
+            ${best
+                ? `<em class="filter-offer" aria-hidden="true">−${best}%</em>`
+                : `<span aria-hidden="true">${items.length}</span>`}
+        </button>`;
+    }).join('');
+}
+
+// Maior desconto (%) entre os produtos em oferta da lista; 0 sem oferta.
+function bestDiscount(list) {
+    return list.reduce((best, product) => (
+        product.on_sale ? Math.max(best, Number(product.discount_percent) || 0) : best
+    ), 0);
 }
 
 function render() {
