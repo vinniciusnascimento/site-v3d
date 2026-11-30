@@ -97,43 +97,48 @@
                 </div>
             </div>
         </section>
-        <section id="colecao" class="collection">
-            <div class="section-top">
-                <div>
-                    <p class="eyebrow">01 / EXPLORE AS POSSIBILIDADES</p>
-                    <h2>Pequenos objetos.<br>Novas possibilidades.</h2>
+        <section id="colecao" class="collection xmas-collection" aria-labelledby="colecao-title">
+            <div class="xmas-panel">
+                <!-- Enfeites: varal de luzes, bolas penduradas, neve e estrelas. -->
+                <div class="xmas-lights" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
                 </div>
-                <p>Encontre uma nova forma de dar<br>personalidade ao seu dia a dia.</p>
-            </div>
-            <div class="catalog-note">IMPRESSÃO 3D V3D <span>Confira os produtos disponíveis. Personalizações e prazos
-                    podem ser combinados no orçamento.</span></div>
-            <div class="toolbar">
-                <label class="search">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <input id="search" type="search" placeholder="O que você está procurando?" aria-label="Buscar produtos">
-                </label>
-                <label class="sort">Ordenar
-                    <select id="sort" aria-label="Ordenar produtos">
-                        <option value="featured">Destaques</option>
-                        <option value="az">Nome: A–Z</option>
-                        <option value="za">Nome: Z–A</option>
-                    </select>
-                </label>
-            </div>
-            <div class="filters" id="filters" aria-label="Categorias"></div>
-            <div class="results">
-                <span id="result-count" aria-live="polite"></span>
-                <button id="reset">Limpar filtros</button>
-            </div>
-            <div id="products" class="grid" data-limit="4" aria-live="polite"></div>
-            <a class="primary collection-more" href="produtos.html">
-                Veja mais produtos
-                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-            </a>
-            <div id="empty" hidden>
-                <h3>Nenhum objeto por aqui.</h3>
-                <p>Tente outro termo ou limpe os filtros para explorar a coleção.</p><button class="primary"
-                    id="empty-reset">Ver todos os produtos</button>
+                <div class="xmas-ornaments" aria-hidden="true">
+                    <span class="ornament ornament-red"></span>
+                    <span class="ornament ornament-gold"></span>
+                    <span class="ornament ornament-green"></span>
+                </div>
+                <span class="xmas-snow" aria-hidden="true"></span>
+                <i class="fa-solid fa-star xmas-star xmas-star-1" aria-hidden="true"></i>
+                <i class="fa-solid fa-star xmas-star xmas-star-2" aria-hidden="true"></i>
+                <i class="fa-regular fa-snowflake xmas-flake xmas-flake-1" aria-hidden="true"></i>
+                <i class="fa-regular fa-snowflake xmas-flake xmas-flake-2" aria-hidden="true"></i>
+
+                <div class="section-top">
+                    <div>
+                        <p class="eyebrow"><i class="fa-solid fa-gift" aria-hidden="true"></i> 01 / COLEÇÃO DE NATAL</p>
+                        <h2 id="colecao-title">Um Natal feito<br><em>camada por camada.</em></h2>
+                    </div>
+                    <p>Enfeites, presépios e presentes<br>impressos em 3D para o seu fim de ano.</p>
+                </div>
+                <div class="catalog-note">
+                    <span class="xmas-note-title"><i class="fa-solid fa-tree" aria-hidden="true"></i> NATAL V3D</span>
+                    <span>Encomende com antecedência para receber antes do Natal. Cores e prazos são combinados no orçamento.</span>
+                </div>
+                <div class="results">
+                    <span id="result-count" aria-live="polite"></span>
+                </div>
+                <div id="products" class="grid" data-limit="4" data-tag="Natal" aria-live="polite"></div>
+                <a class="primary collection-more" href="produtos?etiqueta=Natal">
+                    Ver mais produtos de Natal
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+                <div id="empty" hidden>
+                    <h3>Nenhum produto de Natal por aqui.</h3>
+                    <p>Explore a coleção completa para encontrar o presente ideal.</p>
+                    <a class="primary" href="produtos.html">Ver todos os produtos</a>
+                </div>
             </div>
         </section>
         <section id="personalize" class="custom">

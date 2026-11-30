@@ -191,14 +191,20 @@ try {
     favorites = new Set();
 }
 
+// Vitrine presa a uma etiqueta (ex.: a de Natal na página inicial).
+const fixedTag = () => normalize($('#products')?.dataset.tag || '');
+
 function filtered() {
+    const tag = fixedTag();
+    const search = normalize($('#search')?.value.trim() || '');
     const result = products.filter((product) => (
+        (!tag || productTags(product).some((item) => normalize(item) === tag)) &&
         matchesCategory(product, category) &&
         (!onlyFav || favorites.has(Number(product.id))) &&
         normalize([product.name, ...productTags(product), product.desc, product.material].join(' '))
-            .includes(normalize($('#search').value.trim()))
+            .includes(search)
     ));
-    const sort = $('#sort').value;
+    const sort = $('#sort')?.value || 'featured';
 
     // "Destaques": os marcados como destaque vêm primeiro (o resto segue embaralhado).
     if (sort === 'featured') result.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
@@ -208,6 +214,7 @@ function filtered() {
 }
 
 function renderFilters() {
+    if (!$('#filters')) return;
     // Desconto de campanha de cada etiqueta (0 = sem desconto).
     const discounts = new Map([...new Set(products.flatMap(productTags).filter(Boolean))].map((tag) => [
         tag,
@@ -297,7 +304,7 @@ function render() {
     $('#fav-count').innerHTML = `<i class="fa-${onlyFav ? 'solid' : 'regular'} fa-heart"></i> ${products.filter((product) => favorites.has(Number(product.id))).length}`;
     $('#saved').setAttribute('aria-pressed', String(onlyFav));
 
-    $('#filters').querySelectorAll('[data-category]').forEach((button) => {
+    $('#filters')?.querySelectorAll('[data-category]').forEach((button) => {
         const active = button.dataset.category === category;
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
@@ -529,8 +536,8 @@ function openRequest(product) {
 function reset() {
     category = 'Todos';
     onlyFav = false;
-    $('#search').value = '';
-    $('#sort').value = 'featured';
+    if ($('#search')) $('#search').value = '';
+    if ($('#sort')) $('#sort').value = 'featured';
     render();
 }
 
@@ -561,6 +568,7 @@ async function loadProducts() {
         return;
     }
     shuffle(products);
+    category = categoryFromURL();
     renderFilters();
     render();
 
@@ -573,6 +581,13 @@ async function loadProducts() {
         heroButton.setAttribute('aria-label', `Ver ${featured.name}`);
     }
     setupChristmas(findNativity());
+}
+
+// Filtro que já vem marcado pelo link (produtos?etiqueta=Natal).
+function categoryFromURL() {
+    const wanted = normalize(new URLSearchParams(location.search).get('etiqueta') || '');
+    if (!wanted) return 'Todos';
+    return products.flatMap(productTags).find((tag) => normalize(tag) === wanted) || 'Todos';
 }
 
 // Primeiro produto cujo nome contém todos os termos (sem acento, minúsculos).
@@ -640,7 +655,7 @@ $('#empty-reset')?.addEventListener('click', reset);
 $('#saved')?.addEventListener('click', () => {
     onlyFav = !onlyFav;
     category = 'Todos';
-    $('#search').value = '';
+    if ($('#search')) $('#search').value = '';
     render();
     $('#colecao').scrollIntoView({ behavior: 'smooth' });
 });

@@ -2521,3 +2521,278 @@ a.outline {
         height: 42px
     }
 }
+
+/* ============================================================
+   Vitrine de Natal na página inicial: painel festivo com varal
+   de luzes, bolas penduradas, neve caindo e estrelas.
+   ============================================================ */
+.xmas-panel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 92px 48px 56px;
+    border-radius: 14px;
+    border: 4px solid transparent;
+    background:
+        radial-gradient(ellipse 60% 45% at 12% 0%, #b3202640, transparent 70%) padding-box,
+        radial-gradient(ellipse 55% 50% at 95% 100%, #1f6b3a55, transparent 70%) padding-box,
+        linear-gradient(170deg, #142318 0%, #0f1a12 55%, #1a1111 100%) padding-box,
+        repeating-linear-gradient(-45deg, #d42a2a 0 12px, #f4f1e6 12px 24px) border-box;
+    box-shadow: 0 30px 70px -40px #d42a2a99
+}
+
+.xmas-panel>*:not(.xmas-lights):not(.xmas-ornaments):not(.xmas-snow):not(.xmas-star):not(.xmas-flake) {
+    position: relative;
+    z-index: 2
+}
+
+.xmas-collection .eyebrow {
+    color: #ffd76a
+}
+
+.xmas-collection .eyebrow i {
+    width: auto;
+    height: auto;
+    background: none;
+    border-radius: 0;
+    color: #ff5a4f;
+    margin-right: 8px
+}
+
+.xmas-collection h2 em {
+    color: #ff5a4f
+}
+
+.xmas-collection .section-top>p {
+    color: #c9d2c2;
+    margin-right: 150px
+}
+
+.xmas-collection .catalog-note {
+    align-items: center;
+    border-color: #ffffff1f
+}
+
+.xmas-note-title {
+    flex: none;
+    color: #ffd76a;
+    font-size: 11px;
+    letter-spacing: 1px
+}
+
+.xmas-note-title i {
+    color: var(--green);
+    margin-right: 6px
+}
+
+.xmas-collection .card-bottom {
+    border-bottom-color: #ffffff1a
+}
+
+.xmas-collection #empty .primary {
+    margin-top: 16px
+}
+
+/* Varal de luzes: fio ondulado com lâmpadas coloridas piscando. */
+.xmas-lights {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 46px;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 10px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='30' viewBox='0 0 80 30'%3E%3Cpath d='M0 4 Q20 24 40 4 T80 4' fill='none' stroke='%232d3a2a' stroke-width='2'/%3E%3C/svg%3E") repeat-x 0 0 / 80px 30px
+}
+
+.xmas-lights i {
+    --bulb: #ff4d4d;
+    position: relative;
+    top: 14px;
+    width: 11px;
+    height: 17px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: var(--bulb);
+    box-shadow: 0 0 12px 3px var(--bulb);
+    animation: bulb-glow 1.6s ease-in-out infinite alternate
+}
+
+.xmas-lights i::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 2px;
+    width: 7px;
+    height: 6px;
+    border-radius: 2px;
+    background: #3c473a
+}
+
+.xmas-lights i:nth-child(4n+2) { --bulb: #ffd34d; animation-delay: .4s }
+.xmas-lights i:nth-child(4n+3) { --bulb: #6dfa7a; animation-delay: .8s }
+.xmas-lights i:nth-child(4n+4) { --bulb: #5ab8ff; animation-delay: 1.2s }
+.xmas-lights i:nth-child(odd) { top: 8px }
+
+@keyframes bulb-glow {
+    from { opacity: .45; box-shadow: 0 0 4px 0 var(--bulb) }
+    to { opacity: 1; box-shadow: 0 0 14px 4px var(--bulb) }
+}
+
+/* Bolas de Natal penduradas no canto direito. */
+.xmas-ornaments {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 34px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    pointer-events: none
+}
+
+.ornament {
+    --color: #d42a2a;
+    --string: 70px;
+    position: relative;
+    display: block;
+    width: 2px;
+    height: var(--string);
+    background: #ffffff40;
+    transform-origin: top center;
+    animation: ornament-swing 3.2s ease-in-out infinite alternate
+}
+
+.ornament::before {
+    content: "";
+    position: absolute;
+    top: calc(100% - 2px);
+    left: -5px;
+    width: 12px;
+    height: 7px;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(90deg, #a98b3d, #f2d98a, #a98b3d)
+}
+
+.ornament::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 4px);
+    left: -17px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 32% 30%, #ffffffcc 0 3px, transparent 9px),
+        repeating-linear-gradient(0deg, transparent 0 13px, #ffffff2e 13px 15px),
+        radial-gradient(circle at 40% 35%, var(--color), color-mix(in srgb, var(--color) 55%, #000));
+    box-shadow: 0 8px 18px -6px #000a
+}
+
+.ornament-gold { --color: #e2b53e; --string: 110px; animation-delay: -1.1s }
+.ornament-green { --color: #2e9e4f; --string: 50px; animation-delay: -2s }
+
+@keyframes ornament-swing {
+    from { transform: rotate(5deg) }
+    to { transform: rotate(-5deg) }
+}
+
+/* Neve caindo pelo painel inteiro. */
+.xmas-snow {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .55;
+    background-image:
+        radial-gradient(2px 2px at 10% 20%, #fff 50%, transparent 52%),
+        radial-gradient(3px 3px at 60% 45%, #fff 50%, transparent 52%),
+        radial-gradient(2px 2px at 35% 75%, #fffbe8 50%, transparent 52%),
+        radial-gradient(2.5px 2.5px at 85% 10%, #fff 50%, transparent 52%),
+        radial-gradient(1.5px 1.5px at 72% 66%, #fff 50%, transparent 52%),
+        radial-gradient(3.5px 3.5px at 20% 40%, #fff 50%, transparent 52%);
+    background-size: 160px 170px, 240px 260px, 190px 200px, 280px 270px, 130px 150px, 320px 340px;
+    animation: panel-snow 22s linear infinite
+}
+
+@keyframes panel-snow {
+    from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0 }
+    to { background-position: 160px 340px, -240px 260px, 0 400px, 280px 270px, -130px 450px, 0 340px }
+}
+
+/* Estrelas e flocos espalhados. */
+.xmas-star,
+.xmas-flake {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none
+}
+
+.xmas-star {
+    color: #ffd76a;
+    filter: drop-shadow(0 0 8px #ffd76aaa);
+    animation: twinkle 2.4s ease-in-out infinite
+}
+
+.xmas-star-1 { top: 74px; left: 46%; font-size: 14px }
+.xmas-star-2 { bottom: 40px; left: 28px; font-size: 18px; animation-delay: -1.2s }
+
+.xmas-flake {
+    color: #ffffff2e;
+    animation: flake-spin 14s linear infinite
+}
+
+.xmas-flake-1 { bottom: 26px; right: 30px; font-size: 64px }
+.xmas-flake-2 { top: 120px; left: -14px; font-size: 48px; animation-direction: reverse }
+
+@keyframes flake-spin {
+    to { transform: rotate(360deg) }
+}
+
+@media (max-width: 1000px) {
+    .xmas-collection .section-top>p {
+        margin-right: 0
+    }
+
+    .xmas-ornaments {
+        right: 12px
+    }
+
+    .ornament-gold { --string: 60px }
+    .ornament-red { --string: 40px }
+    .ornament-green { display: none }
+}
+
+@media (max-width: 650px) {
+    .xmas-panel {
+        padding: 84px 18px 40px;
+        border-width: 3px
+    }
+
+    .xmas-lights i:nth-child(n+13) {
+        display: none
+    }
+
+    .xmas-ornaments {
+        transform: scale(.75);
+        transform-origin: top right
+    }
+
+    .xmas-collection .catalog-note {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .xmas-lights i,
+    .ornament,
+    .xmas-snow,
+    .xmas-star,
+    .xmas-flake {
+        animation: none
+    }
+}
