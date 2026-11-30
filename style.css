@@ -2349,11 +2349,11 @@ a.outline {
 
 .filter-hat {
     position: absolute;
-    top: -14px;
+    top: -18px;
     left: -9px;
     width: 28px;
     height: 25px;
-    transform: rotate(-24deg);
+    transform: rotate(-40deg);
     transform-origin: 60% 80%;
     pointer-events: none;
     filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45))
