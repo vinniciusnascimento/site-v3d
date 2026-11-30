@@ -34,7 +34,11 @@ module.exports = async (req, res) => {
             const host = req.headers['x-forwarded-host'] || req.headers.host;
             const origin = `https://${host}`;
             const title = escapeHTML(`${product.name} — V3D`);
-            const description = escapeHTML(`${money(product.price)} · ${shorten(product.desc) || 'Peça impressa em 3D e feita sob encomenda.'}`);
+            // Com promoção valendo, a prévia mostra o preço de oferta.
+            const price = product.on_sale && product.sale_price != null
+                ? `${money(product.sale_price)} (de ${money(product.price)})`
+                : money(product.price);
+            const description = escapeHTML(`${price} · ${shorten(product.desc) || 'Peça impressa em 3D e feita sob encomenda.'}`);
             const image = `${origin}/api/imagem?id=${encodeURIComponent(product.id)}`;
             const url = `${origin}/produto?id=${encodeURIComponent(product.id)}`;
 

@@ -28,6 +28,44 @@ const imageURL = (product) => product.has_image === 0 || !product.image
 // Link direto da página do produto (pode ser compartilhado com o cliente).
 const productURL = (id) => `produto?id=${encodeURIComponent(id)}`;
 
+// Etiquetas do produto (a API antiga mandava só uma categoria).
+const productTags = (product) => Array.isArray(product.tags) && product.tags.length
+    ? product.tags
+    : (product.category ? [product.category] : []);
+
+// Preço que o cliente paga: o de oferta, quando há promoção valendo.
+const finalPrice = (product) => product.on_sale && product.sale_price != null ? product.sale_price : product.price;
+
+const shortDate = (iso) => String(iso || '').split('-').reverse().slice(0, 2).join('/');
+
+// Filtro especial com os produtos em promoção.
+const OFFERS = 'Ofertas';
+
+function matchesCategory(product, item) {
+    if (item === 'Todos') return true;
+    if (item === OFFERS) return Boolean(product.on_sale);
+    return productTags(product).includes(item);
+}
+
+// Selos sobre a foto: desconto, destaque, novidade e esgotado.
+function badgesHTML(product) {
+    const badges = [];
+    if (product.sold_out) badges.push(['sold-out', 'Esgotado']);
+    if (product.on_sale && product.discount_percent) badges.push(['sale', `−${product.discount_percent}%`]);
+    if (product.is_new) badges.push(['new', 'Novo']);
+    if (product.featured) badges.push(['featured', 'Destaque']);
+    if (!badges.length) return '';
+    return `<div class="badges">${badges.map(([kind, text]) => `<span class="badge badge-${kind}">${text}</span>`).join('')}</div>`;
+}
+
+// Preço com o valor antigo riscado quando há desconto.
+function priceHTML(product, finalValue = finalPrice(product)) {
+    const discounted = Number(finalValue) < Number(product.price);
+    return discounted
+        ? `<s class="price-old">${money(product.price)}</s> <strong class="price-sale">${money(finalValue)}</strong>`
+        : `<strong>${money(product.price)}</strong>`;
+}
+
 document.documentElement.classList.add('js');
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -134,25 +172,29 @@ try {
 
 function filtered() {
     const result = products.filter((product) => (
-        (category === 'Todos' || product.category === category) &&
+        matchesCategory(product, category) &&
         (!onlyFav || favorites.has(Number(product.id))) &&
-        normalize([product.name, product.category, product.desc, product.material].join(' '))
+        normalize([product.name, ...productTags(product), product.desc, product.material].join(' '))
             .includes(normalize($('#search').value.trim()))
     ));
     const sort = $('#sort').value;
 
+    // "Destaques": os marcados como destaque vêm primeiro (o resto segue embaralhado).
+    if (sort === 'featured') result.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
     if (sort === 'az') result.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     if (sort === 'za') result.sort((a, b) => b.name.localeCompare(a.name, 'pt-BR'));
     return result;
 }
 
 function renderFilters() {
-    const categories = ['Todos', ...new Set(products.map((product) => product.category).filter(Boolean))];
+    const tags = [...new Set(products.flatMap(productTags).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const categories = ['Todos', ...(products.some((product) => product.on_sale) ? [OFFERS] : []), ...tags];
 
     $('#filters').innerHTML = categories.map((item) => `
-        <button type="button" data-category="${escapeHTML(item)}" class="${item === category ? 'active' : ''}" aria-pressed="${item === category}">
-            ${escapeHTML(item)}
-            <span>${item === 'Todos' ? products.length : products.filter((product) => product.category === item).length}</span>
+        <button type="button" data-category="${escapeHTML(item)}" class="${item === category ? 'active' : ''}${item === OFFERS ? ' filter-offers' : ''}" aria-pressed="${item === category}">
+            ${item === OFFERS ? '<i class="fa-solid fa-tag" aria-hidden="true"></i> ' : ''}${escapeHTML(item)}
+            <span>${products.filter((product) => matchesCategory(product, item)).length}</span>
         </button>
     `).join('');
 }
@@ -163,19 +205,20 @@ function render() {
     const list = limit ? matches.slice(0, limit) : matches;
 
     $('#products').innerHTML = list.map((product) => `
-        <article class="card">
+        <article class="card${product.sold_out ? ' is-sold-out' : ''}">
             <div class="product-image">
                 <button class="photo-button" data-product="${product.id}" aria-label="Ver detalhes de ${escapeHTML(product.name)}">
                     <img class="photo" src="${imageURL(product)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
                 </button>
+                ${badgesHTML(product)}
                 <button class="heart" data-fav="${product.id}" aria-label="Favoritar ${escapeHTML(product.name)}" aria-pressed="${favorites.has(Number(product.id))}">
                     <i class="fa-${favorites.has(Number(product.id)) ? 'solid' : 'regular'} fa-heart"></i>
                 </button>
             </div>
-            <p class="category">${escapeHTML(product.category || 'Impressão 3D')}</p>
+            <p class="category">${escapeHTML(productTags(product).join(' · ') || 'Impressão 3D')}</p>
             <h3><a href="${productURL(product.id)}" data-product="${product.id}">${escapeHTML(product.name)}</a></h3>
             <div class="card-bottom">
-                <strong>${money(product.price)}</strong>
+                <span class="card-price">${priceHTML(product)}</span>
                 <button data-product="${product.id}" aria-label="Ver ${escapeHTML(product.name)}">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </button>
@@ -263,27 +306,110 @@ function renderProductPage() {
     setMeta('meta[property="og:description"]', description);
     setMeta('meta[property="og:image"]', new URL(imageURL(product), location.href).href);
 
+    appliedCoupon = null;
+    const hasPrice = Number(product.price) > 0;
+
     content.innerHTML = `
         <div class="detail-layout">
             <img src="${imageURL(product)}" alt="${escapeHTML(product.name)}" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
             <div class="detail-info">
-                <p class="eyebrow">${escapeHTML(product.category || 'PRODUTO V3D')}</p>
+                ${badgesHTML(product)}
+                <p class="eyebrow">${escapeHTML(productTags(product).join(' · ') || 'PRODUTO V3D')}</p>
                 <h1>${escapeHTML(product.name)}</h1>
                 <p>${escapeHTML(description)}</p>
-                <p class="detail-price">${money(product.price)}</p>
+                <p class="detail-price" id="detail-price">${priceHTML(product)}</p>
+                <p class="detail-offer" id="detail-offer">${offerText(product)}</p>
                 <dl>
                     <dt>Material</dt><dd>${escapeHTML(product.material || 'A consultar')}</dd>
                     <dt>Dimensões</dt><dd>${escapeHTML(product.size || 'A consultar')}</dd>
                     <dt>Cores disponíveis</dt><dd>${colors.length ? escapeHTML(colors.join(', ')) : 'Consultar disponibilidade'}</dd>
                 </dl>
+                ${product.sold_out ? `
+                <p class="sold-out-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Este produto está esgotado no momento.</p>
+                <button class="primary" disabled>Esgotado</button>` : `
+                ${hasPrice ? `
+                <form class="coupon-form" id="coupon-form" novalidate>
+                    <label for="coupon-input">Tem um cupom de desconto?</label>
+                    <div class="coupon-row">
+                        <input id="coupon-input" name="coupon" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="Digite o código">
+                        <button type="submit" class="outline">Aplicar</button>
+                    </div>
+                    <p class="coupon-status" id="coupon-status" aria-live="polite"></p>
+                </form>` : ''}
                 <button class="primary" data-request="${product.id}">
                     Solicitar pelo WhatsApp <i class="fa-brands fa-whatsapp"></i>
-                </button>
+                </button>`}
                 <button class="outline share-button" data-share="${product.id}">
                     <i class="fa-solid fa-share-nodes"></i> Compartilhar link do produto
                 </button>
             </div>
         </div>`;
+
+    $('#coupon-form')?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        applyCoupon(product);
+    });
+}
+
+// Texto da oferta embaixo do preço (nome da promoção e até quando vale).
+function offerText(product) {
+    if (!product.on_sale) return '';
+    const label = product.sale_label && product.sale_label !== 'Oferta' ? product.sale_label : 'Oferta especial';
+    return `<i class="fa-solid fa-tag" aria-hidden="true"></i> ${escapeHTML(label)}${product.sale_ends ? ` · até ${shortDate(product.sale_ends)}` : ''}`;
+}
+
+/* Cupom de desconto: vale sobre o preço com promoção, e vai na mensagem do WhatsApp. */
+let appliedCoupon = null;
+
+function couponPrice(product, coupon) {
+    const base = Number(finalPrice(product));
+    if (!coupon || !(base > 0)) return base;
+    const cents = Math.round(base * 100);
+    const off = coupon.discount_type === 'fixed'
+        ? Math.round(coupon.value * 100)
+        : Math.round(cents * coupon.value / 100);
+    return Math.max(0, cents - off) / 100;
+}
+
+function couponLabel(coupon) {
+    return coupon.discount_type === 'fixed'
+        ? `−${money(coupon.value)}`
+        : `−${String(coupon.value).replace('.', ',')}%`;
+}
+
+async function applyCoupon(product) {
+    const input = $('#coupon-input');
+    const status = $('#coupon-status');
+    const code = input.value.trim().toUpperCase().replace(/\s+/g, '');
+
+    appliedCoupon = null;
+    status.className = 'coupon-status';
+    $('#detail-price').innerHTML = priceHTML(product);
+
+    if (!code) {
+        status.textContent = '';
+        return;
+    }
+
+    status.textContent = 'Conferindo cupom...';
+    try {
+        const response = await fetch(`${API_URL}/cupons/${encodeURIComponent(code)}`);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            status.textContent = data.erro || 'Cupom inválido.';
+            status.classList.add('is-error');
+            return;
+        }
+        appliedCoupon = data;
+        input.value = data.code;
+        $('#detail-price').innerHTML = priceHTML(product, couponPrice(product, data));
+        status.textContent = `Cupom ${data.code} aplicado: ${couponLabel(data)}${data.ends_on ? ` (válido até ${shortDate(data.ends_on)})` : ''}.`;
+        status.classList.add('is-ok');
+    } catch (error) {
+        console.error('Erro ao conferir cupom:', error);
+        status.textContent = 'Não foi possível conferir o cupom agora. Tente de novo.';
+        status.classList.add('is-error');
+    }
 }
 
 function openWhatsApp(message) {
@@ -295,12 +421,17 @@ function openWhatsApp(message) {
 }
 
 // Abre o WhatsApp direto com a mensagem do produto (*texto* fica em negrito no WhatsApp).
-function orderProduct(product, fallbackName = 'produto') {
+function orderProduct(product, fallbackName = 'produto', coupon = null) {
+    if (product?.sold_out) return;
     // Sem emojis: o WhatsApp Web corrompe alguns que chegam pelo link do wa.me.
+    const value = product ? couponPrice(product, coupon) : null;
+    const discounted = product && Number(value) < Number(product.price);
     const lines = product
         ? [
             `*Produto:* ${product.name}`,
-            `*Valor:* ${money(product.price)}`,
+            `*Valor:* ${money(value)}${discounted ? ` (de ${money(product.price)})` : ''}`,
+            ...(product.on_sale ? [`*Promoção:* ${product.sale_label || 'Oferta'}`] : []),
+            ...(coupon ? [`*Cupom:* ${coupon.code} (${couponLabel(coupon)})`] : []),
             `*Código:* ${product.id}`,
         ]
         : [`*Produto:* ${fallbackName}`];
@@ -323,7 +454,7 @@ function openRequest(product) {
     $('#request-form').reset();
     $('#form-status').textContent = '';
     if (product) {
-        $('#request-form').elements.idea.value = `Tenho interesse no produto ${product.name} (código ${product.id}), valor ${money(product.price)}. Gostaria de confirmar disponibilidade e prazo.`;
+        $('#request-form').elements.idea.value = `Tenho interesse no produto ${product.name} (código ${product.id}), valor ${money(finalPrice(product))}. Gostaria de confirmar disponibilidade e prazo.`;
     }
     $('#request').showModal();
 }
@@ -394,8 +525,14 @@ function setupChristmas(product) {
 
     details.dataset.product = product.id;
     details.hidden = false;
-    price.textContent = money(product.price);
+    price.innerHTML = priceHTML(product);
     price.hidden = false;
+
+    const order = $('#christmas-order');
+    if (order && product.sold_out) {
+        order.disabled = true;
+        order.textContent = 'Esgotado';
+    }
 }
 
 document.addEventListener('click', (event) => {
@@ -423,7 +560,7 @@ document.addEventListener('click', (event) => {
         onlyFav = false;
         render();
     } else if (button.hasAttribute('data-request')) {
-        orderProduct(products.find((product) => Number(product.id) === Number(button.dataset.request)));
+        orderProduct(products.find((product) => Number(product.id) === Number(button.dataset.request)), 'produto', appliedCoupon);
     } else if (button.classList.contains('close')) {
         button.closest('dialog').close();
     }

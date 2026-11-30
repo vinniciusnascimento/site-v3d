@@ -2109,3 +2109,165 @@ a.outline {
         font-size: 14px
     }
 }
+
+/* ============================================================
+   Promoções, selos e cupom
+   ============================================================ */
+.badges {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    right: 52px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 1
+}
+
+.badge {
+    padding: 5px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    background: #f2f2e6;
+    color: #272e21
+}
+
+.badge-sale {
+    background: #ff5a4f;
+    color: #fff
+}
+
+.badge-new {
+    background: var(--green);
+    color: #17220e
+}
+
+.badge-featured {
+    background: #f5c04a;
+    color: #2a1f05
+}
+
+.badge-sold-out {
+    background: #2b302a;
+    color: #e7e9e2;
+    border: 1px solid #4d5848
+}
+
+.detail-info .badges {
+    position: static;
+    margin: 0 0 14px
+}
+
+.card.is-sold-out .photo {
+    filter: grayscale(.7);
+    opacity: .6
+}
+
+.price-old {
+    color: var(--muted);
+    font-size: .8em;
+    font-weight: 400;
+    margin-right: 6px
+}
+
+.price-sale,
+.card-bottom strong.price-sale {
+    color: #ff7a70
+}
+
+.detail-info .detail-price .price-old {
+    font-size: 18px
+}
+
+.detail-info .detail-price strong {
+    font-weight: 700
+}
+
+.detail-offer {
+    color: #ff9a92 !important;
+    font-size: 13px !important;
+    margin: 0 0 4px !important
+}
+
+.detail-offer:empty {
+    display: none
+}
+
+.christmas-copy>.christmas-price .price-old {
+    font-size: 18px
+}
+
+.filters button.filter-offers:not(.active) {
+    border-color: #ff7a70;
+    color: #ffb1aa
+}
+
+.coupon-form {
+    margin-top: 22px;
+    display: grid;
+    gap: 8px;
+    font-size: 13px
+}
+
+.coupon-form label {
+    color: var(--muted)
+}
+
+.coupon-row {
+    display: flex;
+    gap: 8px
+}
+
+.coupon-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #3b4338;
+    border-radius: 8px;
+    background: #151914;
+    color: var(--white);
+    text-transform: uppercase;
+    letter-spacing: .5px
+}
+
+.coupon-row input::placeholder {
+    text-transform: none;
+    letter-spacing: 0;
+    color: #6f786b
+}
+
+.coupon-row .outline {
+    white-space: nowrap
+}
+
+.coupon-status {
+    margin: 0 !important;
+    font-size: 13px !important
+}
+
+.coupon-status:empty {
+    display: none
+}
+
+.coupon-status.is-ok {
+    color: var(--green) !important
+}
+
+.coupon-status.is-error {
+    color: #ff9a92 !important
+}
+
+.sold-out-note {
+    margin-top: 22px !important;
+    color: #e7e9e2 !important
+}
+
+.detail-info .primary:disabled,
+.christmas-actions .primary:disabled {
+    opacity: .5;
+    cursor: not-allowed
+}
