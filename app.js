@@ -193,8 +193,8 @@ function renderFilters() {
 
     $('#filters').innerHTML = categories.map((item) => {
         const items = products.filter((product) => matchesCategory(product, item));
-        // Etiqueta com produto em oferta ganha um selo com o maior desconto dela.
-        const best = item === 'Todos' || item === OFFERS ? 0 : bestDiscount(items);
+        // Etiqueta com campanha feita para ela mostra o desconto da campanha.
+        const best = item === 'Todos' || item === OFFERS ? 0 : bestDiscount(items, item);
         const classes = [
             item === category ? 'active' : '',
             item === OFFERS ? 'filter-offers' : '',
@@ -212,10 +212,12 @@ function renderFilters() {
     }).join('');
 }
 
-// Maior desconto (%) entre os produtos em oferta da lista; 0 sem oferta.
-function bestDiscount(list) {
+// Maior desconto (%) de campanha feita para a etiqueta; 0 se não houver.
+// Só conta o desconto que vem da própria etiqueta: um produto com "Decoração"
+// e "Natal" numa campanha de Natal não marca o filtro "Decoração".
+function bestDiscount(list, tag) {
     return list.reduce((best, product) => (
-        product.on_sale ? Math.max(best, Number(product.discount_percent) || 0) : best
+        Math.max(best, Number(product.tag_discounts?.[tag]) || 0)
     ), 0);
 }
 
