@@ -41,6 +41,19 @@ const shortDate = (iso) => String(iso || '').split('-').reverse().slice(0, 2).jo
 // Filtro especial com os produtos em promoção.
 const OFFERS = 'Ofertas';
 
+// Etiquetas com visual temático no filtro (nome sem acento, minúsculo).
+// Natal: borda listrada de bengala doce e gorro de Papai Noel no canto.
+const SANTA_HAT = `<svg class="filter-hat" viewBox="0 0 32 28" aria-hidden="true" focusable="false">
+    <path d="M5 20C7 10 14 3.5 23.5 4c3.2.2 5 2.8 4.6 6-2.8-1.8-6.6-1-8.4 2.6L18.5 20Z" fill="#d42a2a"/>
+    <path d="M7.5 17.5C9.5 11 14 6.5 20 5.6" fill="none" stroke="#ff6b5e" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+    <circle cx="28.2" cy="10.4" r="3.3" fill="#fbfbf4"/>
+    <rect x="2.5" y="18" width="19.5" height="6.5" rx="3.25" fill="#fbfbf4"/>
+</svg>`;
+const THEMED_TAGS = {
+    natal: { className: 'filter-natal', decoration: SANTA_HAT },
+};
+const tagTheme = (tag) => THEMED_TAGS[normalize(tag)] || null;
+
 function matchesCategory(product, item) {
     if (item === 'Todos') return true;
     if (item === OFFERS) return Boolean(product.on_sale);
@@ -210,16 +223,18 @@ function renderFilters() {
         const items = products.filter((product) => matchesCategory(product, item));
         // Etiqueta com campanha feita para ela mostra o desconto da campanha.
         const best = discounts.get(item) || 0;
+        const theme = item === 'Todos' || item === OFFERS ? null : tagTheme(item);
         const classes = [
             item === category ? 'active' : '',
             item === OFFERS ? 'filter-offers' : '',
             best ? 'has-offer' : '',
+            theme?.className || '',
         ].filter(Boolean).join(' ');
         const label = `${item}, ${items.length} ${items.length === 1 ? 'produto' : 'produtos'}${best ? `, em oferta com até ${best}% de desconto` : ''}`;
 
         return `
         <button type="button" data-category="${escapeHTML(item)}" class="${classes}" aria-pressed="${item === category}" aria-label="${escapeHTML(label)}">
-            ${item === OFFERS ? '<i class="fa-solid fa-tag" aria-hidden="true"></i> ' : ''}${escapeHTML(item)}
+            ${theme?.decoration || ''}${item === OFFERS ? '<i class="fa-solid fa-tag" aria-hidden="true"></i> ' : ''}${escapeHTML(item)}
             ${best
                 ? `<em class="filter-offer" aria-hidden="true">−${best}%</em>`
                 : `<span aria-hidden="true">${items.length}</span>`}
