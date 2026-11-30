@@ -41,18 +41,26 @@ const shortDate = (iso) => String(iso || '').split('-').reverse().slice(0, 2).jo
 // Filtro especial com os produtos em promoção.
 const OFFERS = 'Ofertas';
 
-// Etiquetas com visual temático no filtro (nome sem acento, minúsculo).
+// Etiquetas com visual temático (nome sem acento, minúsculo), no filtro e nos produtos.
 // Natal: borda listrada de bengala doce e gorro de Papai Noel no canto.
-const SANTA_HAT = `<svg class="filter-hat" viewBox="0 0 32 28" aria-hidden="true" focusable="false">
+const santaHat = (className) => `<svg class="${className}" viewBox="0 0 32 28" aria-hidden="true" focusable="false">
     <path d="M5 20C7 10 14 3.5 23.5 4c3.2.2 5 2.8 4.6 6-2.8-1.8-6.6-1-8.4 2.6L18.5 20Z" fill="#d42a2a"/>
     <path d="M7.5 17.5C9.5 11 14 6.5 20 5.6" fill="none" stroke="#ff6b5e" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
     <circle cx="28.2" cy="10.4" r="3.3" fill="#fbfbf4"/>
     <rect x="2.5" y="18" width="19.5" height="6.5" rx="3.25" fill="#fbfbf4"/>
 </svg>`;
 const THEMED_TAGS = {
-    natal: { className: 'filter-natal', decoration: SANTA_HAT },
+    natal: {
+        className: 'filter-natal',          // botão do filtro
+        decoration: santaHat('filter-hat'),
+        productClass: 'is-natal',           // card e página do produto
+        productDecoration: santaHat('product-hat'),
+        snow: true,                          // neve caindo sobre a foto do card
+    },
 };
 const tagTheme = (tag) => THEMED_TAGS[normalize(tag)] || null;
+// Tema do produto: o da primeira etiqueta dele que tiver um.
+const productTheme = (product) => productTags(product).map(tagTheme).find(Boolean) || null;
 
 function matchesCategory(product, item) {
     if (item === 'Todos') return true;
@@ -256,12 +264,16 @@ function render() {
     const limit = Number($('#products').dataset.limit);
     const list = limit ? matches.slice(0, limit) : matches;
 
-    $('#products').innerHTML = list.map((product) => `
-        <article class="card${product.sold_out ? ' is-sold-out' : ''}">
+    $('#products').innerHTML = list.map((product) => {
+        const theme = productTheme(product);
+        return `
+        <article class="card${product.sold_out ? ' is-sold-out' : ''}${theme ? ` ${theme.productClass}` : ''}">
+            ${theme?.productDecoration || ''}
             <div class="product-image">
                 <button class="photo-button" data-product="${product.id}" aria-label="Ver detalhes de ${escapeHTML(product.name)}">
                     <img class="photo" src="${imageURL(product)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
                 </button>
+                ${theme?.snow ? '<span class="snow" aria-hidden="true"></span>' : ''}
                 ${badgesHTML(product)}
                 <button class="heart" data-fav="${product.id}" aria-label="Favoritar ${escapeHTML(product.name)}" aria-pressed="${favorites.has(Number(product.id))}">
                     <i class="fa-${favorites.has(Number(product.id)) ? 'solid' : 'regular'} fa-heart"></i>
@@ -275,8 +287,8 @@ function render() {
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </button>
             </div>
-        </article>
-    `).join('');
+        </article>`;
+    }).join('');
 
     revealCards();
 
@@ -361,8 +373,11 @@ function renderProductPage() {
     appliedCoupon = null;
     const hasPrice = Number(product.price) > 0;
 
+    const theme = productTheme(product);
+
     content.innerHTML = `
-        <div class="detail-layout">
+        <div class="detail-layout${theme ? ` ${theme.productClass}` : ''}">
+            ${theme?.productDecoration || ''}
             <img src="${imageURL(product)}" alt="${escapeHTML(product.name)}" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
             <div class="detail-info">
                 ${badgesHTML(product)}

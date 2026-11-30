@@ -2388,3 +2388,136 @@ a.outline {
         height: 21px
     }
 }
+
+/* ============================================================
+   Produtos de Natal: borda de bengala doce na foto, gorro de
+   Papai Noel no canto e neve caindo de leve sobre a foto do card.
+   ============================================================ */
+.card.is-natal {
+    position: relative
+}
+
+.card.is-natal .product-image {
+    border: 3px solid transparent;
+    background:
+        linear-gradient(#252b21, #252b21) padding-box,
+        repeating-linear-gradient(-45deg, #d42a2a 0 7px, #f4f1e6 7px 14px) border-box
+}
+
+.card.is-natal:hover .product-image {
+    box-shadow: 0 18px 40px -18px #d42a2a88
+}
+
+.product-hat {
+    position: absolute;
+    z-index: 3;
+    top: -17px;
+    left: -12px;
+    width: 46px;
+    height: 40px;
+    transform: rotate(-24deg);
+    transform-origin: 60% 80%;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5));
+    transition: transform .35s cubic-bezier(.22, 1, .36, 1)
+}
+
+/* O gorro acompanha a foto, que sobe ao passar o mouse. */
+.card.is-natal:hover .product-hat {
+    transform: translateY(-6px) rotate(-24deg)
+}
+
+/* Selos descem um pouco para não ficarem embaixo do gorro. */
+.card.is-natal .badges {
+    top: 14px;
+    left: 34px
+}
+
+.card.is-natal .snow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: .7;
+    /* Cada camada tem um tamanho e cai numa velocidade: a neve não forma grade. */
+    background-image:
+        radial-gradient(2px 2px at 12% 18%, #fff 50%, transparent 52%),
+        radial-gradient(3px 3px at 58% 42%, #fff 50%, transparent 52%),
+        radial-gradient(2px 2px at 34% 76%, #fffbe8 50%, transparent 52%),
+        radial-gradient(2.5px 2.5px at 82% 12%, #fff 50%, transparent 52%),
+        radial-gradient(1.5px 1.5px at 70% 64%, #fff 50%, transparent 52%),
+        radial-gradient(3.5px 3.5px at 22% 38%, #fff 50%, transparent 52%);
+    background-size: 137px 151px, 211px 233px, 173px 167px, 259px 241px, 109px 127px, 293px 311px;
+    mix-blend-mode: screen
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .card.is-natal .snow {
+        animation: snow-fall 12s linear infinite
+    }
+}
+
+@keyframes snow-fall {
+    from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0 }
+    to { background-position: 137px 302px, -211px 233px, 0 334px, 259px 241px, -109px 381px, 0 311px }
+}
+
+/* Página do produto */
+.detail-layout.is-natal {
+    position: relative
+}
+
+.detail-layout.is-natal>img,
+.product-page .detail-layout.is-natal>img {
+    border: 4px solid transparent;
+    background:
+        linear-gradient(#171d14, #171d14) padding-box,
+        repeating-linear-gradient(-45deg, #d42a2a 0 9px, #f4f1e6 9px 18px) border-box
+}
+
+/* Na página, o gorro fica na mesma célula da foto e "gruda" junto com ela
+   quando a foto fica fixa na tela (computador). */
+.detail-layout.is-natal>img {
+    grid-row: 1;
+    grid-column: 1
+}
+
+.detail-layout.is-natal .product-hat {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: start;
+    justify-self: start;
+    position: relative;
+    top: auto;
+    left: auto;
+    margin: -24px 0 0 -18px;
+    width: 64px;
+    height: 56px
+}
+
+@media (min-width: 651px) {
+    .product-page .detail-layout.is-natal .product-hat {
+        position: sticky;
+        top: 0
+    }
+}
+
+@media (max-width:650px) {
+    .product-hat {
+        top: -14px;
+        left: -10px;
+        width: 36px;
+        height: 31px
+    }
+
+    .card.is-natal .badges {
+        top: 12px;
+        left: 26px
+    }
+
+    .detail-layout.is-natal .product-hat {
+        margin: -18px 0 0 -10px;
+        width: 48px;
+        height: 42px
+    }
+}
