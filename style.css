@@ -875,6 +875,7 @@ dialog::backdrop {
     margin: 0 0 14px
 }
 
+.detail-info h1,
 .detail-info h2 {
     font-size: 30px;
     line-height: 1.15;
@@ -1469,6 +1470,7 @@ button:hover {
         padding: 26px 22px 24px
     }
 
+    .detail-info h1,
     .detail-info h2,
     .request-body h2 {
         font-size: 26px;
@@ -1989,5 +1991,121 @@ nav a:hover::after {
 
     body::before {
         display: none
+    }
+}
+
+/* ---------- Página do produto ---------- */
+.product-page {
+    max-width: 1200px;
+    margin: auto;
+    padding: 36px 5% 80px
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    color: var(--muted);
+    font-size: 13px;
+    text-decoration: none;
+    transition: color .2s
+}
+
+.back-link:hover {
+    color: var(--green)
+}
+
+.product-page .detail-layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+    min-height: 0
+}
+
+.product-page .detail-layout>img {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    padding: 0;
+    border: 1px solid #2f3a2a;
+    border-radius: 18px;
+    background: #171d14;
+    box-shadow: 0 30px 70px #0008
+}
+
+.product-page .detail-info {
+    padding: 8px 0 0
+}
+
+.product-page .detail-info h1 {
+    font-size: clamp(30px, 3.4vw, 44px);
+    padding-right: 0
+}
+
+.share-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+    color: var(--white)
+}
+
+.share-button:hover {
+    border-color: var(--green);
+    color: var(--green)
+}
+
+a.outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--white);
+    text-decoration: none
+}
+
+.product-status,
+.product-missing {
+    padding: 60px 0;
+    text-align: center;
+    color: var(--muted)
+}
+
+.product-missing h1 {
+    color: var(--white);
+    margin: 0 0 12px
+}
+
+.product-missing .primary {
+    display: inline-flex;
+    margin-top: 24px;
+    text-decoration: none
+}
+
+@media (min-width: 651px) {
+    .product-page .detail-layout>img {
+        position: sticky;
+        top: 24px
+    }
+}
+
+@media (max-width: 650px) {
+    .product-page .detail-layout {
+        grid-template-columns: 1fr;
+        gap: 28px
+    }
+
+    .product-page .detail-layout>img {
+        border-radius: 14px
+    }
+}
+
+@media (max-width: 650px) {
+    header a.outline i {
+        font-size: 14px
     }
 }

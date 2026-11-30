@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="description" content="Produto V3D impresso em 3D e feito sob encomenda.">
+    <meta property="og:type" content="product">
+    <meta property="og:site_name" content="V3D">
+    <meta property="og:title" content="Produto — V3D">
+    <meta property="og:description" content="Peça impressa em 3D e feita sob encomenda. Veja os detalhes e peça pelo WhatsApp.">
+    <meta property="og:image" content="assets/logo.webp">
+    <title>Produto — V3D</title>
+    <link rel="icon" href="assets/logo.webp">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header>
+        <a class="brand" href="index.html" aria-label="V3D início">
+            <img src="assets/logo.webp" alt="Logo V3D">
+            <span>V3D<small>IMPRESSÃO 3D</small></span>
+        </a>
+        <nav aria-label="Principal">
+            <a href="index.html">Início</a>
+            <a href="produtos.html">Produtos</a>
+        </nav>
+        <a class="outline" href="produtos.html" aria-label="Ver catálogo">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Ver catálogo
+        </a>
+    </header>
+
+    <main>
+        <section class="product-page" id="product-page" aria-live="polite">
+            <a class="back-link" href="produtos.html">
+                <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Todos os produtos
+            </a>
+            <div id="detail-content">
+                <p class="product-status">Carregando produto...</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <a class="brand" href="index.html">
+            <img src="assets/logo.webp" alt="">
+            <span>V3D<small>DO DIGITAL PARA O MUNDO REAL.</small></span>
+        </a>
+        <p>Impressão 3D com personalidade.<br>Maceió · Alagoas</p>
+        <a href="produtos.html">
+            Ver todos os produtos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+    </footer>
+
+    <div id="toast" role="status"></div>
+    <script src="app.js"></script>
+</body>
+
+</html>

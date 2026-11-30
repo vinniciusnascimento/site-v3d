@@ -25,6 +25,9 @@ const imageURL = (product) => product.has_image === 0 || !product.image
     ? 'assets/placeholder.webp'
     : `${API_URL}/produtos/${encodeURIComponent(product.id)}/imagem`;
 
+// Link direto da página do produto (pode ser compartilhado com o cliente).
+const productURL = (id) => `produto?id=${encodeURIComponent(id)}`;
+
 document.documentElement.classList.add('js');
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -170,7 +173,7 @@ function render() {
                 </button>
             </div>
             <p class="category">${escapeHTML(product.category || 'Impressão 3D')}</p>
-            <h3><a href="#produto-${product.id}" data-product="${product.id}">${escapeHTML(product.name)}</a></h3>
+            <h3><a href="${productURL(product.id)}" data-product="${product.id}">${escapeHTML(product.name)}</a></h3>
             <div class="card-bottom">
                 <strong>${money(product.price)}</strong>
                 <button data-product="${product.id}" aria-label="Ver ${escapeHTML(product.name)}">
@@ -194,38 +197,93 @@ function render() {
     });
 }
 
-function openProduct(id) {
-    const product = products.find((item) => Number(item.id) === Number(id));
-    if (!product) return;
+function productColors(product) {
+    if (Array.isArray(product.colors)) return product.colors;
+    try {
+        const colors = JSON.parse(product.colors || '[]');
+        return Array.isArray(colors) ? colors : [];
+    } catch {
+        return [];
+    }
+}
 
-    const colors = Array.isArray(product.colors) ? product.colors : (() => {
+function setMeta(selector, content) {
+    document.querySelector(selector)?.setAttribute('content', content);
+}
+
+function showToast(text) {
+    const toast = $('#toast');
+    if (!toast) return;
+    toast.textContent = text;
+    toast.classList.add('visible');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toast.classList.remove('visible'), 2500);
+}
+
+async function shareProduct(product) {
+    const url = new URL(productURL(product.id), location.href).href;
+    if (navigator.share) {
         try {
-            return JSON.parse(product.colors || '[]');
-        } catch {
-            return [];
+            await navigator.share({ title: `${product.name} — V3D`, text: product.name, url });
+            return;
+        } catch (error) {
+            if (error?.name === 'AbortError') return;
         }
-    })();
-    const validColors = Array.isArray(colors) ? colors : [];
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        showToast('Link do produto copiado!');
+    } catch {
+        window.prompt('Copie o link do produto:', url);
+    }
+}
 
-    $('#detail-content').innerHTML = `
+// Página do produto (produto.html?id=...).
+function renderProductPage() {
+    const id = new URLSearchParams(location.search).get('id');
+    const product = products.find((item) => String(item.id) === String(id));
+    const content = $('#detail-content');
+
+    if (!product) {
+        document.title = 'Produto não encontrado — V3D';
+        content.innerHTML = `
+            <div class="product-missing">
+                <h1>Produto não encontrado.</h1>
+                <p>Este link pode estar desatualizado ou o produto saiu do catálogo.</p>
+                <a class="primary" href="produtos.html">Ver todos os produtos <i class="fa-solid fa-arrow-right"></i></a>
+            </div>`;
+        return;
+    }
+
+    const colors = productColors(product);
+    const description = product.desc || 'Conheça este produto da V3D.';
+    document.title = `${product.name} — V3D`;
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', `${product.name} — V3D`);
+    setMeta('meta[property="og:description"]', description);
+    setMeta('meta[property="og:image"]', new URL(imageURL(product), location.href).href);
+
+    content.innerHTML = `
         <div class="detail-layout">
             <img src="${imageURL(product)}" alt="${escapeHTML(product.name)}" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
             <div class="detail-info">
                 <p class="eyebrow">${escapeHTML(product.category || 'PRODUTO V3D')}</p>
-                <h2>${escapeHTML(product.name)}</h2>
-                <p>${escapeHTML(product.desc || 'Conheça este produto da V3D.')}</p>
+                <h1>${escapeHTML(product.name)}</h1>
+                <p>${escapeHTML(description)}</p>
                 <p class="detail-price">${money(product.price)}</p>
                 <dl>
                     <dt>Material</dt><dd>${escapeHTML(product.material || 'A consultar')}</dd>
                     <dt>Dimensões</dt><dd>${escapeHTML(product.size || 'A consultar')}</dd>
-                    <dt>Cores disponíveis</dt><dd>${validColors.length ? escapeHTML(validColors.join(', ')) : 'Consultar disponibilidade'}</dd>
+                    <dt>Cores disponíveis</dt><dd>${colors.length ? escapeHTML(colors.join(', ')) : 'Consultar disponibilidade'}</dd>
                 </dl>
                 <button class="primary" data-request="${product.id}">
                     Solicitar pelo WhatsApp <i class="fa-brands fa-whatsapp"></i>
                 </button>
+                <button class="outline share-button" data-share="${product.id}">
+                    <i class="fa-solid fa-share-nodes"></i> Compartilhar link do produto
+                </button>
             </div>
         </div>`;
-    $('#detail').showModal();
 }
 
 function openWhatsApp(message) {
@@ -262,7 +320,6 @@ function orderProduct(product, fallbackName = 'produto') {
 }
 
 function openRequest(product) {
-    if ($('#detail').open) $('#detail').close();
     $('#request-form').reset();
     $('#form-status').textContent = '';
     if (product) {
@@ -280,7 +337,8 @@ function reset() {
 }
 
 async function loadProducts() {
-    $('#result-count').textContent = 'Carregando produtos...';
+    const productPage = $('#product-page');
+    if (!productPage) $('#result-count').textContent = 'Carregando produtos...';
     let data;
 
     try {
@@ -289,6 +347,10 @@ async function loadProducts() {
         data = await response.json();
     } catch (error) {
         console.error('Erro ao carregar produtos:', error);
+        if (productPage) {
+            $('#detail-content').innerHTML = '<p class="load-error">Erro de conexão com o catálogo. Tente novamente mais tarde.</p>';
+            return;
+        }
         $('#result-count').textContent = 'Não foi possível carregar os produtos.';
         $('#products').innerHTML = '<p class="load-error">Erro de conexão com o catálogo. Tente novamente mais tarde.</p>';
         $('#empty').hidden = true;
@@ -296,6 +358,10 @@ async function loadProducts() {
     }
 
     products = Array.isArray(data) ? data : Array.isArray(data.products) ? data.products : Array.isArray(data.produtos) ? data.produtos : [];
+    if (productPage) {
+        renderProductPage();
+        return;
+    }
     shuffle(products);
     renderFilters();
     render();
@@ -338,7 +404,10 @@ document.addEventListener('click', (event) => {
 
     if (button.hasAttribute('data-product')) {
         event.preventDefault();
-        openProduct(button.dataset.product);
+        location.href = productURL(button.dataset.product);
+    } else if (button.hasAttribute('data-share')) {
+        const product = products.find((item) => String(item.id) === String(button.dataset.share));
+        if (product) shareProduct(product);
     } else if (button.hasAttribute('data-fav')) {
         const id = Number(button.dataset.fav);
         favorites.has(id) ? favorites.delete(id) : favorites.add(id);
@@ -360,11 +429,11 @@ document.addEventListener('click', (event) => {
     }
 });
 
-$('#search').addEventListener('input', render);
-$('#sort').addEventListener('change', render);
-$('#reset').addEventListener('click', reset);
-$('#empty-reset').addEventListener('click', reset);
-$('#saved').addEventListener('click', () => {
+$('#search')?.addEventListener('input', render);
+$('#sort')?.addEventListener('change', render);
+$('#reset')?.addEventListener('click', reset);
+$('#empty-reset')?.addEventListener('click', reset);
+$('#saved')?.addEventListener('click', () => {
     onlyFav = !onlyFav;
     category = 'Todos';
     $('#search').value = '';
@@ -381,7 +450,7 @@ document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener(
 }));
 
 
-$('#request-form').addEventListener('submit', (event) => {
+$('#request-form')?.addEventListener('submit', (event) => {
     event.preventDefault();
 
     const form = new FormData(event.currentTarget);

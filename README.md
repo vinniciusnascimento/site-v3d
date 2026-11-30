@@ -28,7 +28,7 @@ Todas as peças são **sob encomenda**: cor, tamanho e acabamento são confirmad
 - Filtro por categoria: Setup & tecnologia, Organização e Decoração
 - Ordenação por destaques, A–Z e Z–A
 - Favoritos persistidos no `localStorage`
-- Modal de detalhes do produto, com seleção de cor
+- Página própria para cada produto (`/produto?id=…`), com link para compartilhar com o cliente
 - Formulário de pedido personalizado que abre uma conversa no WhatsApp com a mensagem já preenchida
 - Layout responsivo, com marcação acessível (`aria-*`, `<dialog>` nativo)
 ## Estrutura
@@ -38,7 +38,9 @@ site-v3d/
 ├── assets/          # logo e imagens dos produtos (.webp)
 ├── index.html       # página inicial: hero, coleção, personalização e como funciona
 ├── produtos.html    # catálogo completo
-├── app.js           # dados dos produtos, filtros, favoritos, modais e envio do pedido
+├── produto.html     # página de um produto (/produto?id=…)
+├── app.js           # dados dos produtos, filtros, favoritos, página do produto e envio do pedido
+├── vercel.json      # cleanUrls: /produto serve produto.html
 ├── style.css        # estilos do site
 └── package.json
 ```
