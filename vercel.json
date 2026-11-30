@@ -1,3 +1,9 @@
 {
-    "cleanUrls": true
+    "cleanUrls": true,
+    "rewrites": [
+        { "source": "/produto", "destination": "/api/produto" }
+    ],
+    "functions": {
+        "api/produto.js": { "includeFiles": "api/_produto.html" }
+    }
 }

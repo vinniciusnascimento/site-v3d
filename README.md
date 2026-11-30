@@ -38,9 +38,13 @@ site-v3d/
 ├── assets/          # logo e imagens dos produtos (.webp)
 ├── index.html       # página inicial: hero, coleção, personalização e como funciona
 ├── produtos.html    # catálogo completo
-├── produto.html     # página de um produto (/produto?id=…)
 ├── app.js           # dados dos produtos, filtros, favoritos, página do produto e envio do pedido
-├── vercel.json      # cleanUrls: /produto serve produto.html
+├── api/
+│   ├── _produto.html  # modelo da página de um produto (/produto?id=…)
+│   ├── produto.js     # monta /produto no servidor com a prévia do link (foto e nome)
+│   └── imagem.js      # foto do produto em JPEG reduzido para a prévia
+├── vercel.json      # URLs limpas e rota /produto → função
+├── serve.json       # mesma rota para rodar localmente com `npx serve`
 ├── style.css        # estilos do site
 └── package.json
 ```
