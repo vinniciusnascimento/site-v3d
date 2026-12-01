@@ -165,6 +165,52 @@ function setupMarquee() {
     window.addEventListener('resize', build);
 }
 
+// Fotos aparecem suavemente quando terminam de carregar; enquanto isso, o
+// espaço mostra um brilho de carregamento. Sem foto nenhuma, fica a marca.
+function markImage(event) {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement) || !img.matches('.photo, .detail-photo')) return;
+    if (event.type === 'load') img.classList.add('is-loaded');
+    else if (img.src.includes('placeholder')) img.classList.add('is-broken', 'is-loaded');
+}
+document.addEventListener('load', markImage, true);
+document.addEventListener('error', markImage, true);
+
+// Header fica fixo no topo e encolhe ao rolar; o botão de WhatsApp aparece
+// depois da primeira dobra.
+function setupScrollUI() {
+    const header = document.querySelector('header');
+    const fab = document.querySelector('.whatsapp-fab');
+    let ticking = false;
+    const update = () => {
+        ticking = false;
+        const y = window.scrollY;
+        header?.classList.toggle('is-scrolled', y > 24);
+        // Some perto do rodapé, que já tem o próprio botão de WhatsApp.
+        const footerTop = document.querySelector('footer')?.getBoundingClientRect().top ?? Infinity;
+        fab?.classList.toggle('is-visible', y > 320 && footerTop > window.innerHeight - 40);
+    };
+    window.addEventListener('scroll', () => {
+        if (!ticking) requestAnimationFrame(update);
+        ticking = true;
+    }, { passive: true });
+    update();
+
+    // Marca no menu a seção que está na tela (só na página inicial).
+    const links = [...document.querySelectorAll('header nav a[href^="#"]')];
+    if (!links.length || !('IntersectionObserver' in window)) return;
+    const spy = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            const link = links.find((item) => item.getAttribute('href') === `#${entry.target.id}`);
+            link?.classList.toggle('is-active', entry.isIntersecting);
+        });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    links.forEach((link) => {
+        const section = document.querySelector(link.getAttribute('href'));
+        if (section) spy.observe(section);
+    });
+}
+
 function revealCards() {
     document.querySelectorAll('#products .card').forEach((card, index) => {
         reveal(card, { delay: (index % 4) * 90, variant: 'scale' });
@@ -300,9 +346,25 @@ function render() {
     revealCards();
 
     $('#empty').hidden = matches.length > 0;
+    // Lista de favoritos vazia ganha uma explicação própria.
+    const emptyTitle = $('#empty h3');
+    const emptyText = $('#empty p');
+    if (emptyTitle && emptyText) {
+        emptyTitle.dataset.default ??= emptyTitle.textContent;
+        emptyText.dataset.default ??= emptyText.textContent;
+        const noFavorites = onlyFav && !favorites.size;
+        emptyTitle.textContent = noFavorites ? 'Você ainda não tem favoritos.' : emptyTitle.dataset.default;
+        emptyText.textContent = noFavorites
+            ? 'Toque no coração de um produto para guardá-lo aqui.'
+            : emptyText.dataset.default;
+    }
     $('#result-count').textContent = `${list.length}${matches.length > list.length ? ` de ${matches.length}` : ''} ${matches.length === 1 ? 'produto encontrado' : 'produtos encontrados'}`;
     $('#fav-count').innerHTML = `<i class="fa-${onlyFav ? 'solid' : 'regular'} fa-heart"></i> ${products.filter((product) => favorites.has(Number(product.id))).length}`;
     $('#saved').setAttribute('aria-pressed', String(onlyFav));
+    if ($('#reset')) {
+        $('#reset').hidden = category === 'Todos' && !onlyFav && !$('#search')?.value.trim()
+            && ($('#sort')?.value || 'featured') === 'featured';
+    }
 
     $('#filters')?.querySelectorAll('[data-category]').forEach((button) => {
         const active = button.dataset.category === category;
@@ -385,7 +447,7 @@ function renderProductPage() {
     content.innerHTML = `
         <div class="detail-layout${theme ? ` ${theme.productClass}` : ''}">
             ${theme?.productDecoration || ''}
-            <img src="${imageURL(product)}" alt="${escapeHTML(product.name)}" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
+            <img class="detail-photo" src="${imageURL(product)}" alt="${escapeHTML(product.name)}" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
             <div class="detail-info">
                 ${badgesHTML(product)}
                 <p class="eyebrow">${escapeHTML(productTags(product).join(' · ') || 'PRODUTO V3D')}</p>
@@ -569,6 +631,7 @@ async function loadProducts() {
     }
     shuffle(products);
     category = categoryFromURL();
+    onlyFav = new URLSearchParams(location.search).has('favoritos') && Boolean($('#filters'));
     renderFilters();
     render();
 
@@ -579,6 +642,7 @@ async function loadProducts() {
     if (featured && heroButton) {
         heroButton.dataset.product = featured.id;
         heroButton.setAttribute('aria-label', `Ver ${featured.name}`);
+        if ($('#hero-product-name')) $('#hero-product-name').textContent = featured.name;
     }
     setupChristmas(findNativity());
 }
@@ -643,6 +707,10 @@ document.addEventListener('click', (event) => {
         render();
     } else if (button.hasAttribute('data-request')) {
         orderProduct(products.find((product) => Number(product.id) === Number(button.dataset.request)), 'produto', appliedCoupon);
+    } else if (button.hasAttribute('data-whatsapp')) {
+        if (!openWhatsApp('Olá, V3D! Vim pelo site e gostaria de tirar uma dúvida.')) alert('Número do WhatsApp não configurado.');
+    } else if (button.hasAttribute('data-open-request')) {
+        openRequest();
     } else if (button.classList.contains('close')) {
         button.closest('dialog').close();
     }
@@ -653,6 +721,11 @@ $('#sort')?.addEventListener('change', render);
 $('#reset')?.addEventListener('click', reset);
 $('#empty-reset')?.addEventListener('click', reset);
 $('#saved')?.addEventListener('click', () => {
+    // Na página inicial a vitrine mostra só o Natal: os favoritos abrem no catálogo.
+    if (!$('#filters')) {
+        location.href = 'produtos?favoritos=1';
+        return;
+    }
     onlyFav = !onlyFav;
     category = 'Todos';
     if ($('#search')) $('#search').value = '';
@@ -696,6 +769,12 @@ $('#request-form')?.addEventListener('submit', (event) => {
 });
 
 
+$('.image-label')?.addEventListener('click', (event) => {
+    if (!event.target.closest('button')) $('#hero-product')?.click();
+});
+document.querySelectorAll('[data-year]').forEach((item) => { item.textContent = new Date().getFullYear(); });
+
+setupScrollUI();
 setupMarquee();
 setupReveals();
 loadProducts();

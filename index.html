@@ -9,6 +9,9 @@
         content="V3D: objetos impressos em 3D, design e personalização. Produtos personalizados em impressão 3D.">
     <title>V3D — Do digital para o mundo real</title>
     <link rel="icon" href="assets/logo.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -38,21 +41,26 @@
                 <p class="lead">
                     Objetos com personalidade. Design que organiza, decora e transforma o seu espaço, camada por camada.
                 </p>
-                <a class="primary" href="produtos.html">
-                    Ver todos os produtos
-                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                </a>
-                <div class="hero-note">
-                    <span>FEITO EM 3D</span>
-                    <span>CRIADO PARA VOCÊ</span>
-                    <span>MACEIÓ, AL</span>
+                <div class="hero-actions">
+                    <a class="primary" href="produtos.html">
+                        Ver todos os produtos
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <button class="outline hero-ghost" type="button" data-open-request>
+                        Criar peça personalizada
+                    </button>
                 </div>
+                <ul class="hero-note">
+                    <li><i class="fa-solid fa-cube" aria-hidden="true"></i> Feito em 3D</li>
+                    <li><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Sob encomenda</li>
+                    <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Maceió, AL</li>
+                </ul>
             </div>
             <div class="hero-image">
                 <img src="assets/presepio-completo-v3d (1).webp" alt="Presépio natalino sobre uma mesa">
                 <div class="image-label">
-                    <span>SEU PRÓXIMO FAVORITO ESTÁ AQUI.</span>
-                    <strong>Destaque do Mês!</strong>
+                    <span>DESTAQUE DO MÊS</span>
+                    <strong id="hero-product-name">Presépio natalino completo</strong>
                     <button id="hero-product" aria-label="Ver Presépio natalino">
                         <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                     </button>
@@ -182,15 +190,38 @@
         </section>
     </main>
     <footer>
-        <a class="brand" href="#inicio">
-            <img src="assets/logo.webp" alt="">
-            <span>V3D<small>DO DIGITAL PARA O MUNDO REAL.</small></span>
-        </a>
-        <p>Impressão 3D com personalidade.<br>Maceió · Alagoas</p>
-        <a href="#colecao">
-            Voltar à coleção <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
-        </a>
+        <div class="footer-main">
+            <div class="footer-brand">
+                <a class="brand" href="#top">
+                    <img src="assets/logo.webp" alt="">
+                    <span>V3D<small>DO DIGITAL PARA O MUNDO REAL.</small></span>
+                </a>
+                <p>Impressão 3D com personalidade. Peças feitas sob encomenda em Maceió, Alagoas.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Rodapé">
+                <h3>Navegue</h3>
+                <a href="produtos.html">Todos os produtos</a>
+                <a href="#natal">Natal</a>
+                <a href="#personalize">Personalize</a>
+                <a href="#como-funciona">Como funciona</a>
+            </nav>
+            <div class="footer-contact">
+                <h3>Fale com a gente</h3>
+                <p>Tire dúvidas, peça um orçamento ou conte sua ideia.</p>
+                <button class="outline" type="button" data-whatsapp>
+                    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp
+                </button>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <small>© <span data-year>2026</span> V3D · Maceió, AL</small>
+            <a href="#top">Voltar ao topo <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
+        </div>
     </footer>
+    <button class="whatsapp-fab" type="button" data-whatsapp aria-label="Falar com a V3D no WhatsApp">
+        <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+        <span>Fale com a gente</span>
+    </button>
     <dialog id="request">
         <button class="close" aria-label="Fechar pedido">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>

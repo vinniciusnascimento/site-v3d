@@ -1,9 +1,14 @@
 :root {
     --green: #9af345;
     --bg: #101210;
-    --muted: #9da49b;
-    --line: #30372e;
-    --white: #f5f6ef
+    --surface: #161b15;
+    --surface-2: #1d2419;
+    --muted: #a3ab9e;
+    --line: #2c3329;
+    --white: #f5f6ef;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --ease: cubic-bezier(.22, 1, .36, 1)
 }
 
 * {
@@ -20,8 +25,26 @@ body {
     margin: 0;
     background: var(--bg);
     color: var(--white);
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 15px
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility
+}
+
+h1,
+h2,
+h3,
+.brand>span,
+.image-label strong,
+.layer-art span {
+    font-family: var(--font-display)
+}
+
+::selection {
+    background: var(--green);
+    color: #14200c
 }
 
 button,
@@ -173,7 +196,7 @@ nav a:hover {
 h1 {
     font-size: clamp(48px, 5.5vw, 86px);
     line-height: 1.04;
-    letter-spacing: -4px;
+    letter-spacing: -.045em;
     font-weight: 500;
     margin: 0 0 25px
 }
@@ -184,10 +207,10 @@ em {
 }
 
 .lead {
-    max-width: 370px;
-    color: #aab2a5;
-    line-height: 1.8;
-    font-size: 14px
+    max-width: 440px;
+    color: #b3bbad;
+    line-height: 1.7;
+    font-size: 17px
 }
 
 .primary {
@@ -346,9 +369,9 @@ em {
 }
 
 .christmas-copy>p:not(.eyebrow) {
-    max-width: 440px;
-    color: #aab2a5;
-    font-size: 14px;
+    max-width: 480px;
+    color: #b3bbad;
+    font-size: 16px;
     line-height: 1.8;
     margin: 25px 0 0
 }
@@ -359,7 +382,7 @@ em {
     margin: 25px 0 0;
     display: grid;
     gap: 12px;
-    font-size: 13px;
+    font-size: 15px;
     color: var(--white)
 }
 
@@ -419,15 +442,16 @@ em {
 h2 {
     font-size: clamp(32px, 3.1vw, 48px);
     line-height: 1.12;
-    letter-spacing: -1.8px;
-    font-weight: 400;
+    letter-spacing: -.035em;
+    font-weight: 500;
     margin: 0
 }
 
 .section-top>p {
     color: var(--muted);
-    font-size: 13px;
-    line-height: 1.7
+    font-size: 15px;
+    line-height: 1.7;
+    margin: 0
 }
 
 .catalog-note {
@@ -442,7 +466,7 @@ h2 {
 }
 
 .catalog-note span {
-    font-size: 13px;
+    font-size: 14px;
     letter-spacing: 0;
     color: #9ca695
 }
@@ -688,10 +712,10 @@ select {
 }
 
 .custom p:not(.eyebrow) {
-    max-width: 430px;
-    color: #a3b198;
-    font-size: 13px;
-    line-height: 1.8
+    max-width: 460px;
+    color: #b0bda5;
+    font-size: 16px;
+    line-height: 1.7
 }
 
 .layer-art {
@@ -1560,15 +1584,6 @@ button:hover {
     }
 }
 
-@media(prefers-reduced-motion:reduce) {
-    html {
-        scroll-behavior: auto
-    }
-
-    * {
-        transition: none !important
-    }
-}
 
 /* Ajustes da vitrine integrada à API */
 .product-image {
@@ -2794,5 +2809,598 @@ a.outline {
     .xmas-star,
     .xmas-flake {
         animation: none
+    }
+}
+
+/* ============================================================
+   Refinamentos de design e UX
+   ============================================================ */
+
+/* Header fixo, translúcido, que encolhe ao rolar. */
+header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 84px;
+    background: rgb(16 18 16 / .72);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    transition: height .3s var(--ease), background-color .3s, border-color .3s
+}
+
+header.is-scrolled {
+    height: 68px;
+    background: rgb(16 18 16 / .9);
+    border-bottom-color: #3a4436
+}
+
+header .brand img {
+    transition: width .3s var(--ease), height .3s var(--ease), transform .6s var(--ease)
+}
+
+header.is-scrolled .brand img {
+    width: 46px;
+    height: 46px
+}
+
+body::before {
+    z-index: 40
+}
+
+nav {
+    font-size: 14px;
+    font-weight: 500
+}
+
+nav a {
+    transition: color .2s
+}
+
+nav a.is-active,
+nav a[aria-current] {
+    color: var(--white)
+}
+
+nav a.is-active::after,
+nav a[aria-current]::after {
+    transform: scaleX(1)
+}
+
+.outline {
+    color: var(--white);
+    font-weight: 500
+}
+
+.outline:hover {
+    border-color: var(--green);
+    color: var(--green);
+    filter: none
+}
+
+#saved[aria-pressed=true] {
+    border-color: var(--green);
+    background: #9af34514
+}
+
+/* Hero: dois caminhos claros (catálogo ou peça personalizada). */
+.hero {
+    align-items: center
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px
+}
+
+.hero-actions .primary {
+    margin: 0
+}
+
+.hero-ghost {
+    padding: 16px 22px;
+    border-radius: 8px;
+    font-size: 14px
+}
+
+.hero-note {
+    list-style: none;
+    padding: 0;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    margin: 40px 0 0;
+    color: #b3bbad;
+    font-size: 13px;
+    letter-spacing: 0
+}
+
+.hero-note li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px
+}
+
+.hero-note i {
+    color: var(--green);
+    font-size: 13px
+}
+
+.image-label {
+    cursor: pointer;
+    padding-right: 72px;
+    transition: border-color .25s
+}
+
+.image-label:hover {
+    border-color: #9af34566
+}
+
+.image-label strong {
+    display: block;
+    font-weight: 500;
+    line-height: 1.25
+}
+
+.image-label button {
+    top: 50%;
+    translate: 0 -50%
+}
+
+/* Cards: o cartão todo leva ao produto; foto carrega com brilho suave. */
+.card {
+    position: relative
+}
+
+.card h3 {
+    font-weight: 500;
+    line-height: 1.3
+}
+
+.card h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2
+}
+
+.card .product-image {
+    z-index: 3
+}
+
+.card .product-hat {
+    z-index: 4
+}
+
+.card .category {
+    color: #8e9a85
+}
+
+.photo-button {
+    position: relative
+}
+
+.product-image::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, #ffffff0d 50%, transparent 70%) #1d2319;
+    background-size: 220% 100%;
+    animation: shimmer 1.4s linear infinite
+}
+
+.product-image:has(.photo.is-loaded)::before {
+    display: none
+}
+
+@keyframes shimmer {
+    from { background-position: 120% 0 }
+    to { background-position: -120% 0 }
+}
+
+.js .product-image .photo,
+.js .detail-photo {
+    opacity: 0;
+    transition: opacity .5s ease, transform .5s
+}
+
+.js .product-image .photo.is-loaded,
+.js .detail-photo.is-loaded {
+    opacity: 1
+}
+
+.js .card.is-sold-out .photo.is-loaded {
+    opacity: .6
+}
+
+/* Sem foto: aparece a marca, discreta, no lugar da imagem quebrada. */
+.photo.is-broken,
+.detail-photo.is-broken {
+    visibility: hidden
+}
+
+.product-image:has(.photo.is-broken) {
+    background: url("assets/logo.webp") center / 34% no-repeat, #1d2319
+}
+
+.card-bottom {
+    font-size: 14px
+}
+
+/* Busca e ordenação do catálogo. */
+.search {
+    background: var(--surface);
+    border-color: #343d30;
+    border-radius: 10px;
+    min-height: 50px;
+    transition: border-color .2s, box-shadow .2s
+}
+
+.search>i {
+    font-size: 16px
+}
+
+.search input {
+    font-size: 15px;
+    padding: 14px 0
+}
+
+.search input:focus-visible {
+    outline: none
+}
+
+.search:focus-within {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px #9af34526
+}
+
+.sort {
+    font-size: 14px
+}
+
+.sort select {
+    font-size: 14px;
+    color: var(--white);
+    cursor: pointer
+}
+
+.filters button {
+    font-size: 14px
+}
+
+.results {
+    font-size: 14px;
+    align-items: center
+}
+
+.results button {
+    color: var(--green);
+    text-underline-offset: 3px
+}
+
+/* Personalize. */
+.custom {
+    align-items: center
+}
+
+/* Como funciona: passos em cartões. */
+.how h2 {
+    max-width: 720px
+}
+
+.steps {
+    gap: 20px
+}
+
+.steps article {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 30px 28px;
+    overflow: hidden
+}
+
+.steps article:hover {
+    border-color: #3f4a3a
+}
+
+.steps article::before {
+    top: 0
+}
+
+.steps span {
+    font-family: var(--font-display);
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--green)
+}
+
+.steps h3 {
+    font-size: 21px;
+    font-weight: 500;
+    margin: 26px 0 10px
+}
+
+.steps p {
+    font-size: 15px;
+    margin: 0;
+    max-width: none
+}
+
+/* Rodapé em colunas. */
+footer {
+    display: block;
+    padding: 64px 5% 28px;
+    background: #0c0e0c
+}
+
+.footer-main {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 40px;
+    max-width: 1600px;
+    margin: auto
+}
+
+footer h3 {
+    margin: 0 0 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--white)
+}
+
+footer p {
+    margin: 16px 0 0;
+    max-width: 340px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--muted)
+}
+
+.footer-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 400
+}
+
+.footer-nav a:hover {
+    color: var(--green)
+}
+
+.footer-nav a::after {
+    display: none
+}
+
+.footer-contact p {
+    margin: 0 0 18px
+}
+
+.footer-contact .outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 20px;
+    font-size: 14px
+}
+
+.footer-contact .outline i {
+    color: #25d366;
+    font-size: 18px
+}
+
+.footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1600px;
+    margin: 48px auto 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: #879181
+}
+
+.footer-bottom small {
+    font-size: inherit
+}
+
+.footer-bottom a {
+    color: var(--muted);
+    transition: color .2s
+}
+
+.footer-bottom a:hover {
+    color: var(--green)
+}
+
+/* Botão flutuante de WhatsApp. */
+.whatsapp-fab {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 56px;
+    padding: 0 22px 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #25d366;
+    color: #06240f;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 12px 30px -8px #25d36688, 0 4px 12px #0006;
+    opacity: 0;
+    translate: 0 16px;
+    pointer-events: none;
+    transition: opacity .3s, translate .3s var(--ease), transform .2s var(--ease)
+}
+
+.whatsapp-fab.is-visible {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto
+}
+
+.whatsapp-fab:hover {
+    filter: none;
+    transform: translateY(-2px)
+}
+
+.whatsapp-fab i {
+    font-size: 24px
+}
+
+#toast {
+    z-index: 35;
+    border-radius: 10px;
+    font-weight: 500;
+    box-shadow: 0 12px 30px #0008
+}
+
+@media (max-width: 1000px) {
+    .footer-main {
+        grid-template-columns: 1fr 1fr
+    }
+
+    .footer-brand {
+        grid-column: 1 / -1
+    }
+}
+
+@media (max-width: 800px) {
+    header {
+        height: 76px
+    }
+
+    .steps article {
+        padding: 24px 22px
+    }
+
+    .steps h3 {
+        margin: 18px 0 8px
+    }
+}
+
+@media (max-width: 650px) {
+    html {
+        scroll-padding-top: 76px
+    }
+
+    header,
+    header.is-scrolled {
+        height: 64px
+    }
+
+    header.is-scrolled .brand img {
+        width: 36px;
+        height: 36px
+    }
+
+    nav {
+        font-size: 13px;
+        gap: 16px;
+        white-space: nowrap
+    }
+
+    /* No celular o header fica só com o essencial; "Personalize" já está no hero. */
+    header .brand small,
+    header nav a[href="#personalize"] {
+        display: none
+    }
+
+    .lead {
+        font-size: 16px
+    }
+
+    .hero-actions {
+        margin-top: 26px
+    }
+
+    .hero-actions>* {
+        flex: 1 1 100%;
+        justify-content: space-between
+    }
+
+    .hero-ghost {
+        text-align: left
+    }
+
+    .hero-note {
+        margin-top: 26px;
+        gap: 8px 18px;
+        font-size: 12px
+    }
+
+    .image-label {
+        padding-right: 60px
+    }
+
+    .image-label button {
+        transform: none
+    }
+
+    .section-top>p,
+    .custom p:not(.eyebrow),
+    .christmas-copy>p:not(.eyebrow) {
+        font-size: 15px
+    }
+
+    .filters button {
+        font-size: 13px
+    }
+
+    .toolbar {
+        grid-template-columns: minmax(0, 1fr)
+    }
+
+    .footer-main {
+        grid-template-columns: 1fr;
+        gap: 32px
+    }
+
+    footer {
+        padding: 48px 6% 24px
+    }
+
+    .whatsapp-fab {
+        right: 16px;
+        bottom: 16px;
+        width: 56px;
+        padding: 0;
+        justify-content: center
+    }
+
+    .whatsapp-fab span {
+        display: none
+    }
+
+    #toast {
+        bottom: 84px
+    }
+}
+
+@media (max-width: 380px) {
+    .hero-note li {
+        font-size: 11px
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .product-image::before {
+        animation: none
+    }
+
+    .whatsapp-fab {
+        translate: none
     }
 }

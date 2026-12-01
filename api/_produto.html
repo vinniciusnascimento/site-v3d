@@ -13,6 +13,9 @@
     <meta property="og:image" content="assets/logo.webp">
     <title>Produto — V3D</title>
     <link rel="icon" href="assets/logo.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -44,14 +47,33 @@
     </main>
 
     <footer>
-        <a class="brand" href="index.html">
-            <img src="assets/logo.webp" alt="">
-            <span>V3D<small>DO DIGITAL PARA O MUNDO REAL.</small></span>
-        </a>
-        <p>Impressão 3D com personalidade.<br>Maceió · Alagoas</p>
-        <a href="produtos.html">
-            Ver todos os produtos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-        </a>
+        <div class="footer-main">
+            <div class="footer-brand">
+                <a class="brand" href="index.html">
+                    <img src="assets/logo.webp" alt="">
+                    <span>V3D<small>DO DIGITAL PARA O MUNDO REAL.</small></span>
+                </a>
+                <p>Impressão 3D com personalidade. Peças feitas sob encomenda em Maceió, Alagoas.</p>
+            </div>
+            <nav class="footer-nav" aria-label="Rodapé">
+                <h3>Navegue</h3>
+                <a href="index.html">Início</a>
+                <a href="produtos.html">Todos os produtos</a>
+                <a href="produtos?etiqueta=Natal">Natal</a>
+                <a href="index.html#como-funciona">Como funciona</a>
+            </nav>
+            <div class="footer-contact">
+                <h3>Fale com a gente</h3>
+                <p>Tire dúvidas, peça um orçamento ou conte sua ideia.</p>
+                <button class="outline" type="button" data-whatsapp>
+                    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Chamar no WhatsApp
+                </button>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <small>© <span data-year>2026</span> V3D · Maceió, AL</small>
+            <a href="#top">Voltar ao topo <i class="fa-solid fa-arrow-up" aria-hidden="true"></i></a>
+        </div>
     </footer>
 
     <div id="toast" role="status"></div>
