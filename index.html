@@ -20,7 +20,6 @@
     <header>
         <a class="brand" href="#inicio" aria-label="V3D início">
             <img src="assets/logo.webp" alt="Logo V3D">
-            <span>V3D<small>IMPRESSÃO 3D</small></span>
         </a>
         <nav aria-label="Principal">
             <a href="produtos.html">Todos os produtos</a>
@@ -34,49 +33,96 @@
         </button>
     </header>
     <main>
-        <section id="inicio" class="hero">
-            <div class="hero-copy">
-                <p class="eyebrow"><i></i> IDEIAS EM CADA CAMADA</p>
-                <h1>Do digital<br> para o <em>seu <br>mundo real.</em></h1>
-                <p class="lead">
-                    Objetos com personalidade. Design que organiza, decora e transforma o seu espaço, camada por camada.
-                </p>
-                <div class="hero-actions">
-                    <a class="primary" href="produtos.html">
-                        Ver todos os produtos
-                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-                    </a>
-                    <button class="outline hero-ghost" type="button" data-open-request>
-                        Criar peça personalizada
-                    </button>
+        <!-- Primeira tela no estilo de loja: carrossel de banners, dois banners
+             menores ao lado, faixa de vantagens e uma prateleira de produtos. -->
+        <section id="inicio" class="storefront" aria-label="Destaques da loja">
+            <div class="banners">
+                <div class="carousel" id="carousel" aria-roledescription="carrossel" aria-label="Banners em destaque">
+                    <div class="carousel-track" id="carousel-track">
+                        <article class="slide slide-natal" aria-roledescription="slide" aria-label="1 de 4">
+                            <img src="assets/presepio-completo-v3d (1).webp" alt="" fetchpriority="high">
+                            <div class="slide-copy">
+                                <p class="slide-kicker"><i class="fa-solid fa-gift" aria-hidden="true"></i> COLEÇÃO DE NATAL</p>
+                                <h1>Presentes que <br><em>acendem o Natal.</em></h1>
+                                <p>Presépios, enfeites e kits impressos em 3D para decorar e presentear.</p>
+                                <a class="primary" href="produtos?etiqueta=Natal">Ver coleção de Natal <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                        </article>
+                        <article class="slide slide-presepio" aria-roledescription="slide" aria-label="2 de 4">
+                            <img src="assets/presepio-natalino.webp" alt="" loading="lazy">
+                            <div class="slide-copy">
+                                <p class="slide-kicker"><i class="fa-solid fa-star" aria-hidden="true"></i> MAIS PEDIDO</p>
+                                <h2>Presépio Natalino <br><em>Iluminado.</em></h2>
+                                <p>Com vela de LED inclusa. <strong class="slide-price" data-price-of="presepio iluminado"></strong></p>
+                                <a class="primary" href="#natal">Conhecer o presépio <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                        </article>
+                        <article class="slide slide-religiosos" aria-roledescription="slide" aria-label="3 de 4">
+                            <img data-image-of="ore e confie" alt="" hidden>
+                            <div class="slide-copy">
+                                <p class="slide-kicker"><i class="fa-solid fa-hands-praying" aria-hidden="true"></i> RELIGIOSOS</p>
+                                <h2>Fé que decora <br><em>o seu espaço.</em></h2>
+                                <p>Kits, anjos e esculturas para o lar e para presentear.</p>
+                                <a class="primary" href="produtos?etiqueta=Religiosos">Ver religiosos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                        </article>
+                        <article class="slide slide-custom" aria-roledescription="slide" aria-label="4 de 4">
+                            <div class="slide-layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                            <div class="slide-copy">
+                                <p class="slide-kicker"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> SOB ENCOMENDA</p>
+                                <h2>Tem uma ideia? <br><em>A gente imprime.</em></h2>
+                                <p>Conte o que você imagina e receba o orçamento pelo WhatsApp.</p>
+                                <button class="primary" type="button" data-open-request>Criar peça personalizada <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                            </div>
+                        </article>
+                    </div>
+                    <button class="carousel-arrow prev" type="button" data-slide-step="-1" aria-label="Banner anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                    <button class="carousel-arrow next" type="button" data-slide-step="1" aria-label="Próximo banner"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                    <div class="carousel-dots" id="carousel-dots"></div>
                 </div>
-                <ul class="hero-note">
-                    <li><i class="fa-solid fa-cube" aria-hidden="true"></i> Feito em 3D</li>
-                    <li><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Sob encomenda</li>
-                    <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Maceió, AL</li>
-                </ul>
+                <a class="mini-banner" href="produtos?etiqueta=Personalizados">
+                    <img data-image-of="chaveiro personalizado com nome" alt="" hidden>
+                    <span class="mini-copy">
+                        <small>PERSONALIZADOS</small>
+                        <strong>Chaveiros e placas com o seu nome</strong>
+                        <span class="mini-price" data-count-tag="Personalizados"></span>
+                    </span>
+                    <i class="fa-solid fa-arrow-right mini-go" aria-hidden="true"></i>
+                </a>
+                <a class="mini-banner" href="produtos?etiqueta=Decoração">
+                    <img data-image-of="anjo decorativo iluminado" alt="" hidden>
+                    <span class="mini-copy">
+                        <small>DECORAÇÃO</small>
+                        <strong>Peças que dão vida ao ambiente</strong>
+                        <span class="mini-price" data-count-tag="Decoração"></span>
+                    </span>
+                    <i class="fa-solid fa-arrow-right mini-go" aria-hidden="true"></i>
+                </a>
             </div>
-            <div class="hero-image">
-                <img src="assets/presepio-completo-v3d (1).webp" alt="Presépio natalino sobre uma mesa">
-                <div class="image-label">
-                    <span>DESTAQUE DO MÊS</span>
-                    <strong id="hero-product-name">Presépio natalino completo</strong>
-                    <button id="hero-product" aria-label="Ver Presépio natalino">
-                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                    </button>
+            <ul class="perks">
+                <li><i class="fa-solid fa-cube" aria-hidden="true"></i><span><strong>Feito em 3D</strong> peça a peça</span></li>
+                <li><i class="fa-solid fa-palette" aria-hidden="true"></i><span><strong>Cor e tamanho</strong> do seu jeito</span></li>
+                <li><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span><strong>Pedido</strong> pelo WhatsApp</span></li>
+                <li><i class="fa-solid fa-location-dot" aria-hidden="true"></i><span><strong>Entrega</strong> em Maceió, AL</span></li>
+            </ul>
+            <div class="shelf" id="shelf-main" data-tag="">
+                <div class="shelf-head">
+                    <h2 id="shelf-title" class="shelf-title">Mais procurados</h2>
+                    <a class="shelf-all" href="produtos">Ver todos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
-                <span class="vertical">COLEÇÃO V3D / 01</span>
+                <div class="shelf-row">
+                    <button class="shelf-arrow prev" type="button" data-shelf-step="-1" aria-label="Produtos anteriores"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                    <div class="shelf-track" aria-labelledby="shelf-title">
+                        <div class="shelf-skeleton"></div><div class="shelf-skeleton"></div><div class="shelf-skeleton"></div>
+                        <div class="shelf-skeleton"></div><div class="shelf-skeleton"></div><div class="shelf-skeleton"></div>
+                    </div>
+                    <button class="shelf-arrow next" type="button" data-shelf-step="1" aria-label="Próximos produtos"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                </div>
             </div>
         </section>
-        <div class="ribbon">
-            <span>FORMA + FUNÇÃO</span>
-            <i class="fa-solid fa-star" aria-hidden="true"></i>
-            <span>IMPRESSÃO 3D</span>
-            <i class="fa-solid fa-star" aria-hidden="true"></i>
-            <span>PERSONALIDADE EM CADA DETALHE</span>
-            <i class="fa-solid fa-star" aria-hidden="true"></i>
-            <span>DO SEU JEITO</span>
-        </div>
+        <!-- Uma vitrine por categoria, montada pelo app.js a partir do catálogo
+             (a de Natal vem primeiro, com o visual festivo). -->
+        <div id="vitrines" class="vitrines"></div>
         <section id="natal" class="christmas" aria-labelledby="natal-title">
             <div class="christmas-image">
                 <img src="assets/presepio-natalino.webp" alt="Presépio Natalino Iluminado com Maria, José, o Menino Jesus, árvore de Natal e vela de LED acesa" loading="lazy">
@@ -102,50 +148,6 @@
                         <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
                     </button>
                     <button class="outline" id="christmas-details" hidden>Ver detalhes</button>
-                </div>
-            </div>
-        </section>
-        <section id="colecao" class="collection xmas-collection" aria-labelledby="colecao-title">
-            <div class="xmas-panel">
-                <!-- Enfeites: varal de luzes, bolas penduradas, neve e estrelas. -->
-                <div class="xmas-lights" aria-hidden="true">
-                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-                </div>
-                <div class="xmas-ornaments" aria-hidden="true">
-                    <span class="ornament ornament-red"></span>
-                    <span class="ornament ornament-gold"></span>
-                    <span class="ornament ornament-green"></span>
-                </div>
-                <span class="xmas-snow" aria-hidden="true"></span>
-                <i class="fa-solid fa-star xmas-star xmas-star-1" aria-hidden="true"></i>
-                <i class="fa-solid fa-star xmas-star xmas-star-2" aria-hidden="true"></i>
-                <i class="fa-regular fa-snowflake xmas-flake xmas-flake-1" aria-hidden="true"></i>
-                <i class="fa-regular fa-snowflake xmas-flake xmas-flake-2" aria-hidden="true"></i>
-
-                <div class="section-top">
-                    <div>
-                        <p class="eyebrow"><i class="fa-solid fa-gift" aria-hidden="true"></i> 01 / COLEÇÃO DE NATAL</p>
-                        <h2 id="colecao-title">Um Natal feito<br><em>camada por camada.</em></h2>
-                    </div>
-                    <p>Enfeites, presépios e presentes<br>impressos em 3D para o seu fim de ano.</p>
-                </div>
-                <div class="catalog-note">
-                    <span class="xmas-note-title"><i class="fa-solid fa-tree" aria-hidden="true"></i> NATAL V3D</span>
-                    <span>Encomende com antecedência para receber antes do Natal. Cores e prazos são combinados no orçamento.</span>
-                </div>
-                <div class="results">
-                    <span id="result-count" aria-live="polite"></span>
-                </div>
-                <div id="products" class="grid" data-limit="4" data-tag="Natal" aria-live="polite"></div>
-                <a class="primary collection-more" href="produtos?etiqueta=Natal">
-                    Ver mais produtos de Natal
-                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                </a>
-                <div id="empty" hidden>
-                    <h3>Nenhum produto de Natal por aqui.</h3>
-                    <p>Explore a coleção completa para encontrar o presente ideal.</p>
-                    <a class="primary" href="produtos.html">Ver todos os produtos</a>
                 </div>
             </div>
         </section>
@@ -192,9 +194,9 @@
     <footer>
         <div class="footer-main">
             <div class="footer-brand">
-                <a class="brand" href="#top">
+                <a class="brand" href="#top" aria-label="V3D início">
                     <img src="assets/logo.webp" alt="">
-                    <span>V3D<small>DO DIGITAL PARA O MUNDO REAL.</small></span>
+                    <span class="brand-tagline">Do digital para o mundo real.</span>
                 </a>
                 <p>Impressão 3D com personalidade. Peças feitas sob encomenda em Maceió, Alagoas.</p>
             </div>

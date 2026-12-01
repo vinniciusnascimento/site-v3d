@@ -36,7 +36,7 @@ Todas as peças são **sob encomenda**: cor, tamanho e acabamento são confirmad
 ```
 site-v3d/
 ├── assets/          # logo e imagens dos produtos (.webp)
-├── index.html       # página inicial: hero, coleção, personalização e como funciona
+├── index.html       # página inicial: banners, vitrines por categoria, Natal, personalização e como funciona
 ├── produtos.html    # catálogo completo
 ├── app.js           # dados dos produtos, filtros, favoritos, página do produto e envio do pedido
 ├── api/

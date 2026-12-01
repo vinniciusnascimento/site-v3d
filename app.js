@@ -68,16 +68,26 @@ function matchesCategory(product, item) {
     return productTags(product).includes(item);
 }
 
-// Selos sobre a foto: desconto, destaque, novidade e esgotado.
-function badgesHTML(product) {
+// Selos sobre a foto: esgotado, desconto, novidade e destaque, nessa ordem de
+// importância. Nos cards vai só o primeiro (vários selos poluem a foto); a
+// página do produto mostra todos. Nas prateleiras "Destaque" fica de fora:
+// elas já são feitas de destaques.
+function badgesHTML(product, { max = Infinity, featured = true } = {}) {
     const badges = [];
     if (product.sold_out) badges.push(['sold-out', 'Esgotado']);
     if (product.on_sale && product.discount_percent) badges.push(['sale', `−${product.discount_percent}%`]);
     if (product.is_new) badges.push(['new', 'Novo']);
-    if (product.featured) badges.push(['featured', 'Destaque']);
+    if (product.featured && featured) badges.push(['featured', 'Destaque']);
     if (!badges.length) return '';
-    return `<div class="badges">${badges.map(([kind, text]) => `<span class="badge badge-${kind}">${text}</span>`).join('')}</div>`;
+    return `<div class="badges">${badges.slice(0, max).map(([kind, text]) => `<span class="badge badge-${kind}">${text}</span>`).join('')}</div>`;
 }
+
+// Etiquetas genéricas (quase todo produto tem) vão para o fim da lista.
+const GENERIC_TAGS = ['decoracao', 'kit'];
+// No card cabem no máximo duas etiquetas; as mais específicas primeiro.
+const cardTags = (product) => [...productTags(product)]
+    .sort((a, b) => Number(GENERIC_TAGS.includes(normalize(a))) - Number(GENERIC_TAGS.includes(normalize(b))))
+    .slice(0, 2);
 
 // Preço com o valor antigo riscado quando há desconto.
 function priceHTML(product, finalValue = finalPrice(product)) {
@@ -112,57 +122,12 @@ function reveal(element, { delay = 0, variant = '' } = {}) {
 function setupReveals() {
     reveal(document.querySelector('.hero-copy'), { variant: 'left' });
     reveal(document.querySelector('.hero-image'), { variant: 'right', delay: 150 });
-    reveal(document.querySelector('.ribbon'));
     reveal(document.querySelector('.christmas-image'), { variant: 'left' });
     reveal(document.querySelector('.christmas-copy'), { variant: 'right', delay: 150 });
     document.querySelectorAll('.section-top, .catalog-note, .toolbar, .filters, .results, .collection-more, .custom > div:first-child, .how > .eyebrow, .how > h2, footer')
         .forEach((element, index) => reveal(element, { delay: (index % 3) * 80 }));
     document.querySelectorAll('.steps article')
         .forEach((element, index) => reveal(element, { delay: index * 120 }));
-}
-
-// Faixa verde rolando sem parar. Cada bloco repete os itens até ser mais largo
-// que a faixa, e o trilho tem dois blocos iguais: quando o primeiro sai por um
-// lado, o segundo já está entrando pelo outro, então a faixa nunca fica vazia.
-function setupMarquee() {
-    const ribbon = document.querySelector('.ribbon');
-    if (!ribbon || reducedMotion) return;
-
-    const items = [...ribbon.children];
-    const track = document.createElement('div');
-    track.className = 'ribbon-track';
-    ribbon.replaceChildren(track);
-    ribbon.classList.add('is-marquee');
-
-    const SPEED = 60; // pixels por segundo
-    let lastWidth = 0;
-
-    const build = () => {
-        const width = ribbon.clientWidth;
-        if (width === lastWidth) return;
-        lastWidth = width;
-
-        const group = document.createElement('div');
-        group.className = 'ribbon-group';
-        track.replaceChildren(group);
-        group.append(...items.map((item) => item.cloneNode(true)));
-        // A trava evita loop infinito se a faixa estiver escondida (largura 0).
-        while (group.offsetWidth > 0 && group.offsetWidth < width) {
-            items.forEach((item) => {
-                const extra = item.cloneNode(true);
-                extra.setAttribute('aria-hidden', 'true');
-                group.append(extra);
-            });
-        }
-
-        const copy = group.cloneNode(true);
-        copy.setAttribute('aria-hidden', 'true');
-        track.append(copy);
-        track.style.animationDuration = `${group.offsetWidth / SPEED}s`;
-    };
-
-    build();
-    window.addEventListener('resize', build);
 }
 
 // Fotos aparecem suavemente quando terminam de carregar; enquanto isso, o
@@ -312,36 +277,47 @@ function bestDiscount(list, tag) {
     ), 0);
 }
 
-function render() {
-    const matches = filtered();
-    const limit = Number($('#products').dataset.limit);
-    const list = limit ? matches.slice(0, limit) : matches;
-
-    $('#products').innerHTML = list.map((product) => {
-        const theme = productTheme(product);
-        return `
-        <article class="card${product.sold_out ? ' is-sold-out' : ''}${theme ? ` ${theme.productClass}` : ''}">
+// plain: card limpo das prateleiras da página inicial, sem o tema de Natal
+// (gorro, borda listrada, neve), com um selo só e sem o botão de seta, para
+// que todos os cards fiquem iguais lado a lado.
+function cardHTML(product, extraClass = '', { plain = false } = {}) {
+    const theme = plain ? null : productTheme(product);
+    return `
+        <article class="card${extraClass ? ` ${extraClass}` : ''}${product.sold_out ? ' is-sold-out' : ''}${theme ? ` ${theme.productClass}` : ''}">
             ${theme?.productDecoration || ''}
             <div class="product-image">
                 <button class="photo-button" data-product="${product.id}" aria-label="Ver detalhes de ${escapeHTML(product.name)}">
                     <img class="photo" src="${imageURL(product)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.onerror=null;this.src='assets/placeholder.webp'">
                 </button>
                 ${theme?.snow ? '<span class="snow" aria-hidden="true"></span>' : ''}
-                ${badgesHTML(product)}
+                ${badgesHTML(product, { max: 1, featured: !plain })}
                 <button class="heart" data-fav="${product.id}" aria-label="Favoritar ${escapeHTML(product.name)}" aria-pressed="${favorites.has(Number(product.id))}">
                     <i class="fa-${favorites.has(Number(product.id)) ? 'solid' : 'regular'} fa-heart"></i>
                 </button>
             </div>
-            <p class="category">${escapeHTML(productTags(product).join(' · ') || 'Impressão 3D')}</p>
+            <p class="category">${escapeHTML(cardTags(product).join(' · ') || 'Impressão 3D')}</p>
             <h3><a href="${productURL(product.id)}" data-product="${product.id}">${escapeHTML(product.name)}</a></h3>
             <div class="card-bottom">
                 <span class="card-price">${priceHTML(product)}</span>
-                <button data-product="${product.id}" aria-label="Ver ${escapeHTML(product.name)}">
+                ${plain ? '' : `<button data-product="${product.id}" aria-label="Ver ${escapeHTML(product.name)}">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </button>
+                </button>`}
             </div>
         </article>`;
-    }).join('');
+}
+
+function render() {
+    // A página inicial não tem mais a grade (só prateleiras): lá só o
+    // contador de favoritos é atualizado.
+    if (!$('#products')) {
+        $('#fav-count').innerHTML = `<i class="fa-regular fa-heart"></i> ${products.filter((product) => favorites.has(Number(product.id))).length}`;
+        return;
+    }
+    const matches = filtered();
+    const limit = Number($('#products').dataset.limit);
+    const list = limit ? matches.slice(0, limit) : matches;
+
+    $('#products').innerHTML = list.map((product) => cardHTML(product)).join('');
 
     revealCards();
 
@@ -605,7 +581,7 @@ function reset() {
 
 async function loadProducts() {
     const productPage = $('#product-page');
-    if (!productPage) $('#result-count').textContent = 'Carregando produtos...';
+    if ($('#result-count')) $('#result-count').textContent = 'Carregando produtos...';
     let data;
 
     try {
@@ -618,9 +594,10 @@ async function loadProducts() {
             $('#detail-content').innerHTML = '<p class="load-error">Erro de conexão com o catálogo. Tente novamente mais tarde.</p>';
             return;
         }
-        $('#result-count').textContent = 'Não foi possível carregar os produtos.';
-        $('#products').innerHTML = '<p class="load-error">Erro de conexão com o catálogo. Tente novamente mais tarde.</p>';
-        $('#empty').hidden = true;
+        if ($('#result-count')) $('#result-count').textContent = 'Não foi possível carregar os produtos.';
+        const box = $('#products') || $('#shelf-main .shelf-track');
+        if (box) box.innerHTML = '<p class="load-error">Erro de conexão com o catálogo. Tente novamente mais tarde.</p>';
+        if ($('#empty')) $('#empty').hidden = true;
         return;
     }
 
@@ -634,17 +611,234 @@ async function loadProducts() {
     onlyFav = new URLSearchParams(location.search).has('favoritos') && Boolean($('#filters'));
     renderFilters();
     render();
-
-    // O hero mostra a foto do presépio completo.
-    const featured = findProduct('presepio', 'completo')
-        || products.find((product) => product.has_image && product.image) || products[0];
-    const heroButton = $('#hero-product');
-    if (featured && heroButton) {
-        heroButton.dataset.product = featured.id;
-        heroButton.setAttribute('aria-label', `Ver ${featured.name}`);
-        if ($('#hero-product-name')) $('#hero-product-name').textContent = featured.name;
-    }
+    fillBanners();
+    if ($('#shelf-main')) fillShelf($('#shelf-main'));
+    renderCategoryShelves();
     setupChristmas(findNativity());
+}
+
+/* ============================================================
+   Primeira tela: banners e prateleira "Mais procurados"
+   ============================================================ */
+
+const hasPhoto = (product) => product.has_image !== 0 && Boolean(product.image);
+const withTag = (tag) => (product) => productTags(product).some((item) => normalize(item) === normalize(tag));
+
+// Fotos, preços e "a partir de" dos banners vêm do catálogo, então seguem
+// certos mesmo quando os produtos mudam no painel.
+function fillBanners() {
+    document.querySelectorAll('[data-image-of]').forEach((img) => {
+        const product = findProduct(...normalize(img.dataset.imageOf).split(' '));
+        if (!product || !hasPhoto(product)) return;
+        img.onerror = () => { img.hidden = true; };
+        img.onload = () => { img.hidden = false; };
+        img.src = imageURL(product);
+    });
+    // Preço do banner: "De R$ X por R$ Y" só quando há promoção; senão, o valor.
+    document.querySelectorAll('[data-price-of]').forEach((item) => {
+        const product = findProduct(...normalize(item.dataset.priceOf).split(' '));
+        if (!product || !(Number(finalPrice(product)) > 0)) return;
+        item.innerHTML = Number(finalPrice(product)) < Number(product.price)
+            ? `De <s>${money(product.price)}</s> por ${money(finalPrice(product))}`
+            : money(finalPrice(product));
+    });
+    // Banners de categoria mostram quantos produtos há, não um "a partir de":
+    // o item mais barato da etiqueta nem sempre representa a categoria.
+    document.querySelectorAll('[data-count-tag]').forEach((item) => {
+        const count = products.filter(withTag(item.dataset.countTag)).length;
+        if (count) item.textContent = `${count} ${count === 1 ? 'produto' : 'produtos'}`;
+    });
+}
+
+/* Prateleiras: a "Mais procurados" da primeira tela e uma vitrine por
+   categoria. Cada uma é um elemento .shelf com data-tag ('' = todas). */
+const SHELF_SIZE = 12;
+// Categorias com menos produtos que isso não ganham vitrine própria.
+const SHELF_MIN = 3;
+
+// Texto e ícone de cada vitrine (nome da etiqueta sem acento, minúsculo).
+// Etiquetas novas, cadastradas depois, aparecem com o nome e um ícone padrão.
+const SHELF_COPY = {
+    natal: { title: 'Natal V3D', text: 'Enfeites, presépios e presentes para o fim de ano.', icon: 'fa-gift' },
+    religiosos: { title: 'Religiosos', text: 'Fé que decora o seu espaço.', icon: 'fa-hands-praying' },
+    personalizados: { title: 'Personalizados', text: 'Com o seu nome, a sua marca, o seu jeito.', icon: 'fa-wand-magic-sparkles' },
+    chaveiros: { title: 'Chaveiros', text: 'Pequenos, úteis e com a sua cara.', icon: 'fa-key' },
+    decoracao: { title: 'Decoração', text: 'Peças que dão vida ao ambiente.', icon: 'fa-couch' },
+    kit: { title: 'Kits', text: 'Conjuntos prontos para presentear.', icon: 'fa-box-open' },
+    fitness: { title: 'Fitness', text: 'Para quem vive o treino.', icon: 'fa-dumbbell' },
+};
+
+// Etiquetas com quantidade de produtos, da maior para a menor.
+function tagCounts() {
+    const counts = new Map();
+    products.flatMap(productTags).forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
+}
+
+// Monta as vitrines por categoria: Natal primeiro (temática), depois as
+// outras da maior para a menor.
+function renderCategoryShelves() {
+    const box = $('#vitrines');
+    if (!box) return;
+    const tags = tagCounts().filter(([, count]) => count >= SHELF_MIN).map(([tag]) => tag)
+        .sort((a, b) => Number(normalize(b) === 'natal') - Number(normalize(a) === 'natal'));
+    box.innerHTML = tags.map((tag) => {
+        const key = normalize(tag);
+        const copy = SHELF_COPY[key] || { title: tag, text: '', icon: 'fa-cube' };
+        const id = `vitrine-${key.replace(/[^a-z0-9]+/g, '-')}`;
+        const xmas = key === 'natal';
+        return `
+        <section class="shelf shelf-category${xmas ? ' shelf-xmas xmas-panel' : ''}" data-tag="${escapeHTML(tag)}" aria-labelledby="${id}">
+            ${xmas ? '<span class="xmas-snow" aria-hidden="true"></span>' : ''}
+            <div class="shelf-head">
+                <span class="shelf-icon" aria-hidden="true"><i class="fa-solid ${copy.icon}"></i></span>
+                <div class="shelf-heading">
+                    <h2 id="${id}" class="shelf-title">${escapeHTML(copy.title)}</h2>
+                    ${copy.text ? `<p>${escapeHTML(copy.text)}</p>` : ''}
+                </div>
+                <a class="shelf-all" href="produtos?etiqueta=${encodeURIComponent(tag)}">Ver todos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="shelf-row">
+                <button class="shelf-arrow prev" type="button" data-shelf-step="-1" aria-label="Produtos anteriores de ${escapeHTML(copy.title)}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                <div class="shelf-track" aria-labelledby="${id}"></div>
+                <button class="shelf-arrow next" type="button" data-shelf-step="1" aria-label="Próximos produtos de ${escapeHTML(copy.title)}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+        </section>`;
+    }).join('');
+    box.querySelectorAll('.shelf').forEach(bindShelf);
+    fillAllShelves();
+}
+
+// Destaques primeiro, depois as novidades, depois o resto. Com "seen", os
+// produtos que já apareceram numa vitrine de cima vão para o fim (todo item
+// de Natal também é Decoração, e as vitrines não ficam repetidas).
+function fillShelf(shelf, seen = null) {
+    const track = shelf.querySelector('.shelf-track');
+    const tag = shelf.dataset.tag || '';
+    const rank = (product) => (seen?.has(product.id) ? 8 : 0)
+        + (product.sold_out ? 4 : 0) - (product.featured ? 2 : 0) - (product.is_new ? 1 : 0);
+    const list = products
+        .filter(tag ? withTag(tag) : () => true)
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, SHELF_SIZE);
+    track.innerHTML = list.map((product) => cardHTML(product, 'shelf-card', { plain: true })).join('');
+    list.forEach((product) => seen?.add(product.id));
+    updateShelfArrows(shelf);
+}
+
+function fillAllShelves({ keepScroll = false } = {}) {
+    const seen = new Set();
+    document.querySelectorAll('.shelf').forEach((shelf) => {
+        const track = shelf.querySelector('.shelf-track');
+        const scroll = track.scrollLeft;
+        // A "Mais procurados" mostra os destaques sem marcar como vistos.
+        fillShelf(shelf, shelf.classList.contains('shelf-category') ? seen : null);
+        track.scrollLeft = keepScroll ? scroll : 0;
+        updateShelfArrows(shelf);
+    });
+}
+
+function updateShelfArrows(shelf) {
+    const track = shelf.querySelector('.shelf-track');
+    const max = track.scrollWidth - track.clientWidth - 2;
+    shelf.querySelector('.shelf-arrow.prev')?.toggleAttribute('disabled', track.scrollLeft <= 2);
+    shelf.querySelector('.shelf-arrow.next')?.toggleAttribute('disabled', track.scrollLeft >= max);
+}
+
+function bindShelf(shelf) {
+    const track = shelf.querySelector('.shelf-track');
+    track.addEventListener('scroll', () => requestAnimationFrame(() => updateShelfArrows(shelf)), { passive: true });
+    shelf.querySelectorAll('[data-shelf-step]').forEach((button) => button.addEventListener('click', () => {
+        track.scrollBy({ left: Number(button.dataset.shelfStep) * track.clientWidth * 0.9, behavior: reducedMotion ? 'auto' : 'smooth' });
+    }));
+}
+
+function setupShelf() {
+    window.addEventListener('resize', () => document.querySelectorAll('.shelf').forEach(updateShelfArrows));
+    const main = $('#shelf-main');
+    if (!main) return;
+    bindShelf(main);
+}
+
+// Carrossel: rola com o dedo (scroll-snap), pelas setas ou pelos pontos, e
+// troca sozinho a cada 6 s, pausando com o mouse ou o foco em cima.
+function setupCarousel() {
+    const carousel = $('#carousel');
+    const track = $('#carousel-track');
+    const dots = $('#carousel-dots');
+    if (!carousel || !track || !dots) return;
+    const slides = [...track.children];
+    let index = 0;
+    let paused = false;
+
+    dots.innerHTML = slides.map((_, i) => `<button type="button" aria-label="Ir para o banner ${i + 1}"></button>`).join('');
+    const dotButtons = [...dots.children];
+
+    const mark = () => {
+        dotButtons.forEach((dot, i) => dot.setAttribute('aria-current', String(i === index)));
+        slides.forEach((slide, i) => slide.classList.toggle('is-active', i === index));
+    };
+    // Na troca pelas setas, pontos ou autoplay o encaixe (scroll-snap) fica
+    // desligado: com ele ligado o navegador pode parar a animação no meio.
+    // Onde existe, o evento "scrollend" diz quando a rolagem acabou de fato;
+    // nos outros navegadores, espera a rolagem ficar parada por um tempo.
+    const hasScrollEnd = 'onscrollend' in window;
+    let settle;
+    let animatingUntil = 0;
+    const goTo = (i) => {
+        index = (i + slides.length) % slides.length;
+        if (Math.round(track.scrollLeft) === index * track.clientWidth) {
+            mark();
+            return;
+        }
+        track.style.scrollSnapType = 'none';
+        track.scrollTo({ left: index * track.clientWidth, behavior: reducedMotion ? 'auto' : 'smooth' });
+        mark();
+        if (hasScrollEnd) return;
+        animatingUntil = Date.now() + 1000;
+        clearTimeout(settle);
+        settle = setTimeout(settled, 1000);
+    };
+    // Rolagem parou: volta o encaixe e marca o slide que ficou na tela
+    // (o usuário pode ter arrastado com o dedo).
+    function settled() {
+        track.style.scrollSnapType = '';
+        const current = Math.round(track.scrollLeft / track.clientWidth);
+        if (current !== index && slides[current]) {
+            index = current;
+            mark();
+        }
+    }
+    if (hasScrollEnd) {
+        track.addEventListener('scrollend', settled);
+    } else {
+        track.addEventListener('scroll', () => {
+            clearTimeout(settle);
+            settle = setTimeout(settled, Math.max(150, animatingUntil - Date.now()));
+        }, { passive: true });
+    }
+
+    let timer;
+    const restart = () => {
+        clearInterval(timer);
+        if (reducedMotion) return;
+        timer = setInterval(() => {
+            if (!paused && !document.hidden) goTo(index + 1);
+        }, 6000);
+    };
+    dotButtons.forEach((dot, i) => dot.addEventListener('click', () => { goTo(i); restart(); }));
+    carousel.querySelectorAll('[data-slide-step]').forEach((button) => button.addEventListener('click', () => {
+        goTo(index + Number(button.dataset.slideStep));
+        restart();
+    }));
+    window.addEventListener('resize', () => { track.scrollLeft = index * track.clientWidth; });
+
+    carousel.addEventListener('pointerenter', () => { paused = true; });
+    carousel.addEventListener('pointerleave', () => { paused = false; });
+    carousel.addEventListener('focusin', () => { paused = true; });
+    carousel.addEventListener('focusout', () => { paused = false; });
+    restart();
+    mark();
 }
 
 // Filtro que já vem marcado pelo link (produtos?etiqueta=Natal).
@@ -700,7 +894,11 @@ document.addEventListener('click', (event) => {
             // Local storage may be unavailable in private browsing contexts.
         }
         render();
-        if (favorites.has(id)) document.querySelector(`[data-fav="${id}"]`)?.classList.add('pop');
+        // O mesmo produto pode estar em várias prateleiras; elas ficam onde estavam.
+        fillAllShelves({ keepScroll: true });
+        document.querySelectorAll(`[data-fav="${id}"]`).forEach((heart) => {
+            if (favorites.has(id)) heart.classList.add('pop');
+        });
     } else if (button.hasAttribute('data-category')) {
         category = button.dataset.category;
         onlyFav = false;
@@ -769,12 +967,10 @@ $('#request-form')?.addEventListener('submit', (event) => {
 });
 
 
-$('.image-label')?.addEventListener('click', (event) => {
-    if (!event.target.closest('button')) $('#hero-product')?.click();
-});
 document.querySelectorAll('[data-year]').forEach((item) => { item.textContent = new Date().getFullYear(); });
 
 setupScrollUI();
-setupMarquee();
+setupCarousel();
+setupShelf();
 setupReveals();
 loadProducts();
