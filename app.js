@@ -1,7 +1,7 @@
 const API_URL = 'https://v3d-dashboard-kappa.vercel.app/api';
 
 // Configure com DDI + DDD + número, apenas dígitos (ex.: 5582999999999).
-const WHATSAPP_NUMBER = 558296264859;
+const WHATSAPP_NUMBER = 5582998313153;
 const $ = (selector) => document.querySelector(selector);
 
 const normalize = (value) => String(value ?? '')
