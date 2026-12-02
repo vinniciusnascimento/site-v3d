@@ -4210,3 +4210,117 @@ footer p {
         grid-auto-columns: 46vw
     }
 }
+
+/* ============================================================
+   Respiro no celular: menos blocos na primeira tela, margens
+   laterais maiores e mais espaço entre as seções.
+   ============================================================ */
+@media (max-width: 650px) {
+    /* Sem os banners menores e sem a faixa de vantagens: o carrossel
+       vira o único destaque da primeira tela. */
+    .mini-banner,
+    .perks {
+        display: none
+    }
+
+    .storefront {
+        padding: 16px 20px 8px
+    }
+
+    .banners {
+        display: block;
+        height: auto
+    }
+
+    .carousel {
+        height: min(440px, 62svh);
+        border-radius: 18px
+    }
+
+    .slide {
+        padding: 0 22px 52px
+    }
+
+    .slide h1,
+    .slide h2 {
+        font-size: 28px;
+        line-height: 1.12;
+        margin-bottom: 18px
+    }
+
+    .carousel-dots {
+        right: 18px;
+        bottom: 20px
+    }
+
+    /* Prateleiras: um card e meio por vez, com fotos maiores. */
+    .shelf {
+        margin-top: 22px
+    }
+
+    .shelf-head {
+        gap: 10px 16px
+    }
+
+    .shelf-track {
+        --gap: 16px;
+        grid-auto-columns: 60vw;
+        margin: 0 -20px;
+        padding: 16px 20px 4px;
+        scroll-padding-inline: 20px
+    }
+
+    .shelf-card .category {
+        margin-top: 16px
+    }
+
+    .vitrines {
+        padding: 28px 20px 8px;
+        gap: 32px
+    }
+
+    .shelf-xmas.xmas-panel {
+        padding: 26px 20px 28px;
+        margin: 0;
+        border-radius: 18px
+    }
+
+    .shelf-xmas .shelf-track {
+        margin: 0 -20px;
+        padding-inline: 20px;
+        grid-auto-columns: 58vw
+    }
+
+    /* Seções de conteúdo com a mesma margem lateral e mais ar entre elas. */
+    .christmas {
+        gap: 36px;
+        padding: 40px 20px
+    }
+
+    .custom {
+        padding: 40px 20px;
+        gap: 24px
+    }
+
+    .how {
+        padding: 40px 20px
+    }
+
+    .christmas-copy>p:not(.eyebrow),
+    .custom p:not(.eyebrow),
+    .how p {
+        line-height: 1.65
+    }
+
+    .christmas-list {
+        gap: 12px
+    }
+
+    .steps {
+        gap: 20px
+    }
+
+    footer {
+        padding: 40px 20px 24px
+    }
+}
