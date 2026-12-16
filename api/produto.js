@@ -35,9 +35,10 @@ module.exports = async (req, res) => {
             const origin = `https://${host}`;
             const title = escapeHTML(`${product.name} — V3D`);
             // Com promoção valendo, a prévia mostra o preço de oferta.
-            const price = product.on_sale && product.sale_price != null
+            const from = (product.variations || []).some((item) => Number(item.price) !== Number(product.price)) ? 'A partir de ' : '';
+            const price = from + (product.on_sale && product.sale_price != null
                 ? `${money(product.sale_price)} (de ${money(product.price)})`
-                : money(product.price);
+                : money(product.price));
             const description = escapeHTML(`${price} · ${shorten(product.desc) || 'Peça impressa em 3D e feita sob encomenda.'}`);
             const image = `${origin}/api/imagem?id=${encodeURIComponent(product.id)}`;
             const url = `${origin}/produto?id=${encodeURIComponent(product.id)}`;

@@ -36,6 +36,17 @@ const productTags = (product) => Array.isArray(product.tags) && product.tags.len
 // Preço que o cliente paga: o de oferta, quando há promoção valendo.
 const finalPrice = (product) => product.on_sale && product.sale_price != null ? product.sale_price : product.price;
 
+// Produto com variações (ex.: 3,5cm e 10cm): o cliente escolhe uma na página
+// dele. O preço do produto é o da mais barata, por isso o "A partir de".
+const hasVariations = (product) => Array.isArray(product?.variations) && product.variations.length > 0;
+const fromLabel = (product) => hasVariations(product) && product.variations.some((item) => Number(item.price) !== Number(product.price))
+    ? 'A partir de ' : '';
+
+// O mesmo produto com o preço da variação escolhida.
+const withVariation = (product, variation) => variation
+    ? { ...product, price: variation.price, sale_price: variation.sale_price, variations: [], variation: variation.name }
+    : product;
+
 const shortDate = (iso) => String(iso || '').split('-').reverse().slice(0, 2).join('/');
 
 // Filtro especial com os produtos em promoção.
@@ -92,9 +103,10 @@ const cardTags = (product) => [...productTags(product)]
 // Preço com o valor antigo riscado quando há desconto.
 function priceHTML(product, finalValue = finalPrice(product)) {
     const discounted = Number(finalValue) < Number(product.price);
-    return discounted
+    const from = fromLabel(product) ? `<small class="price-from">${fromLabel(product)}</small>` : '';
+    return from + (discounted
         ? `<s class="price-old">${money(product.price)}</s> <strong class="price-sale">${money(finalValue)}</strong>`
-        : `<strong>${money(product.price)}</strong>`;
+        : `<strong>${money(product.price)}</strong>`);
 }
 
 document.documentElement.classList.add('js');
@@ -416,6 +428,7 @@ function renderProductPage() {
     setMeta('meta[property="og:image"]', new URL(imageURL(product), location.href).href);
 
     appliedCoupon = null;
+    chosenVariation = hasVariations(product) && product.variations.length === 1 ? product.variations[0] : null;
     const hasPrice = Number(product.price) > 0;
 
     const theme = productTheme(product);
@@ -429,7 +442,7 @@ function renderProductPage() {
                 <p class="eyebrow">${escapeHTML(productTags(product).join(' · ') || 'PRODUTO V3D')}</p>
                 <h1>${escapeHTML(product.name)}</h1>
                 <p>${escapeHTML(description)}</p>
-                <p class="detail-price" id="detail-price">${priceHTML(product)}</p>
+                <p class="detail-price" id="detail-price">${priceHTML(withVariation(product, chosenVariation))}</p>
                 <p class="detail-offer" id="detail-offer">${offerText(product)}</p>
                 <dl>
                     <dt>Material</dt><dd>${escapeHTML(product.material || 'A consultar')}</dd>
@@ -439,6 +452,7 @@ function renderProductPage() {
                 ${product.sold_out ? `
                 <p class="sold-out-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Este produto está esgotado no momento.</p>
                 <button class="primary" disabled>Esgotado</button>` : `
+                ${hasVariations(product) ? variationsHTML(product) : ''}
                 ${hasPrice ? `
                 <form class="coupon-form" id="coupon-form" novalidate>
                     <label for="coupon-input">Tem um cupom de desconto?</label>
@@ -461,6 +475,39 @@ function renderProductPage() {
         event.preventDefault();
         applyCoupon(product);
     });
+    $('#variation-options')?.addEventListener('change', (event) => {
+        chosenVariation = product.variations.find((item) => String(item.id) === event.target.value) || null;
+        $('#variation-options').classList.remove('is-missing');
+        $('#variation-status').textContent = '';
+        const chosen = withVariation(product, chosenVariation);
+        $('#detail-price').innerHTML = priceHTML(chosen, couponPrice(chosen, appliedCoupon));
+    });
+}
+
+/* Variação escolhida na página do produto: obrigatória para pedir. */
+let chosenVariation = null;
+
+function variationsHTML(product) {
+    return `
+        <fieldset class="variation-options" id="variation-options" aria-describedby="variation-status">
+            <legend>Escolha uma opção <span>(obrigatório)</span></legend>
+            <div class="variation-list">${product.variations.map((item) => `
+                <label>
+                    <input type="radio" name="variation" value="${escapeHTML(item.id)}" required${item === chosenVariation ? ' checked' : ''}>
+                    <span><strong>${escapeHTML(item.name)}</strong>${money(finalPrice({ ...product, price: item.price, sale_price: item.sale_price }))}</span>
+                </label>`).join('')}
+            </div>
+            <p class="variation-status" id="variation-status" role="alert"></p>
+        </fieldset>`;
+}
+
+// Pede a escolha que falta e leva o cliente até ela.
+function askVariation() {
+    const box = $('#variation-options');
+    box.classList.add('is-missing');
+    $('#variation-status').textContent = 'Escolha uma opção para continuar.';
+    box.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+    box.querySelector('input').focus({ preventScroll: true });
 }
 
 // Texto da oferta embaixo do preço (nome da promoção e até quando vale).
@@ -496,7 +543,8 @@ async function applyCoupon(product) {
 
     appliedCoupon = null;
     status.className = 'coupon-status';
-    $('#detail-price').innerHTML = priceHTML(product);
+    const current = () => withVariation(product, chosenVariation);
+    $('#detail-price').innerHTML = priceHTML(current());
 
     if (!code) {
         status.textContent = '';
@@ -514,7 +562,7 @@ async function applyCoupon(product) {
         }
         appliedCoupon = data;
         input.value = data.code;
-        $('#detail-price').innerHTML = priceHTML(product, couponPrice(product, data));
+        $('#detail-price').innerHTML = priceHTML(current(), couponPrice(current(), data));
         status.textContent = `Cupom ${data.code} aplicado: ${couponLabel(data)}${data.ends_on ? ` (válido até ${shortDate(data.ends_on)})` : ''}.`;
         status.classList.add('is-ok');
     } catch (error) {
@@ -541,6 +589,7 @@ function orderProduct(product, fallbackName = 'produto', coupon = null) {
     const lines = product
         ? [
             `*Produto:* ${product.name}`,
+            ...(product.variation ? [`*Opção:* ${product.variation}`] : []),
             `*Valor:* ${money(value)}${discounted ? ` (de ${money(product.price)})` : ''}`,
             ...(product.on_sale ? [`*Promoção:* ${product.sale_label || 'Oferta'}`] : []),
             ...(coupon ? [`*Cupom:* ${coupon.code} (${couponLabel(coupon)})`] : []),
@@ -638,9 +687,9 @@ function fillBanners() {
     document.querySelectorAll('[data-price-of]').forEach((item) => {
         const product = findProduct(...normalize(item.dataset.priceOf).split(' '));
         if (!product || !(Number(finalPrice(product)) > 0)) return;
-        item.innerHTML = Number(finalPrice(product)) < Number(product.price)
+        item.innerHTML = fromLabel(product) + (Number(finalPrice(product)) < Number(product.price)
             ? `De <s>${money(product.price)}</s> por ${money(finalPrice(product))}`
-            : money(finalPrice(product));
+            : money(finalPrice(product)));
     });
     // Banners de categoria mostram quantos produtos há, não um "a partir de":
     // o item mais barato da etiqueta nem sempre representa a categoria.
@@ -904,7 +953,9 @@ document.addEventListener('click', (event) => {
         onlyFav = false;
         render();
     } else if (button.hasAttribute('data-request')) {
-        orderProduct(products.find((product) => Number(product.id) === Number(button.dataset.request)), 'produto', appliedCoupon);
+        const product = products.find((item) => Number(item.id) === Number(button.dataset.request));
+        if (hasVariations(product) && !chosenVariation) askVariation();
+        else orderProduct(withVariation(product, chosenVariation), 'produto', appliedCoupon);
     } else if (button.hasAttribute('data-whatsapp')) {
         if (!openWhatsApp('Olá, V3D! Vim pelo site e gostaria de tirar uma dúvida.')) alert('Número do WhatsApp não configurado.');
     } else if (button.hasAttribute('data-open-request')) {
@@ -932,7 +983,10 @@ $('#saved')?.addEventListener('click', () => {
 });
 $('#custom-open')?.addEventListener('click', () => openRequest());
 $('#christmas-order')?.addEventListener('click', () => {
-    orderProduct(findNativity(), 'Presépio Natalino Iluminado');
+    const product = findNativity();
+    // Com variações, a escolha é feita na página do produto
+    if (hasVariations(product)) location.href = productURL(product.id);
+    else orderProduct(product, 'Presépio Natalino Iluminado');
 });
 
 document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
