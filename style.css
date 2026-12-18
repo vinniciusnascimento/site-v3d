@@ -4291,3 +4291,84 @@ footer p {
 .detail-info .variation-status:empty {
     display: none
 }
+
+
+/* Quantidade de unidades, na página do produto */
+.detail-info .detail-units {
+    margin: 0 0 6px;
+    font-size: 14px
+}
+
+.detail-info .detail-units:empty {
+    display: none
+}
+
+.quantity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 22px 0
+}
+
+.quantity label {
+    font-size: 15px;
+    font-weight: 600
+}
+
+.quantity-control {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid #3b4338;
+    border-radius: 12px;
+    background: var(--surface)
+}
+
+.quantity-control:focus-within {
+    border-color: var(--green)
+}
+
+.quantity-control button {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--white);
+    cursor: pointer;
+    transition: background .2s var(--ease)
+}
+
+.quantity-control button:hover:not(:disabled) {
+    background: var(--surface-2)
+}
+
+.quantity-control button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: -3px
+}
+
+.quantity-control button:disabled {
+    opacity: .35;
+    cursor: not-allowed
+}
+
+.quantity-control input {
+    width: 56px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--white);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield
+}
+
+.quantity-control input::-webkit-inner-spin-button,
+.quantity-control input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none
+}

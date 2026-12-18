@@ -47,6 +47,23 @@ const withVariation = (product, variation) => variation
     ? { ...product, price: variation.price, sale_price: variation.sale_price, variations: [], variation: variation.name }
     : product;
 
+// O mesmo produto com os preços multiplicados pela quantidade. O cupom entra
+// depois, sobre o total: um cupom de valor fixo desconta uma vez só por pedido.
+const MAX_QUANTITY = 999;
+const withQuantity = (product, quantity) => {
+    const times = (value) => value === null || value === undefined || value === ''
+        ? value
+        : Math.round(Number(value) * 100) * quantity / 100;
+    const scale = (item) => ({ ...item, price: times(item.price), sale_price: times(item.sale_price) });
+    return { ...scale(product), ...(hasVariations(product) ? { variations: product.variations.map(scale) } : {}) };
+};
+
+// Quando a opção já é um lote (ex.: "10 Unidades"), a quantidade conta pacotes.
+const quantityLabel = (product, quantity) => {
+    const word = /\bunid/i.test(product.variation || '') ? 'pacote' : 'unidade';
+    return `${quantity} ${word}${quantity === 1 ? '' : 's'}`;
+};
+
 const shortDate = (iso) => String(iso || '').split('-').reverse().slice(0, 2).join('/');
 
 // Filtro especial com os produtos em promoção.
@@ -428,6 +445,7 @@ function renderProductPage() {
     setMeta('meta[property="og:image"]', new URL(imageURL(product), location.href).href);
 
     appliedCoupon = null;
+    chosenQuantity = 1;
     chosenVariation = hasVariations(product) && product.variations.length === 1 ? product.variations[0] : null;
     const hasPrice = Number(product.price) > 0;
 
@@ -443,6 +461,7 @@ function renderProductPage() {
                 <h1>${escapeHTML(product.name)}</h1>
                 <p>${escapeHTML(description)}</p>
                 <p class="detail-price" id="detail-price">${priceHTML(withVariation(product, chosenVariation))}</p>
+                <p class="detail-units" id="detail-units" aria-live="polite"></p>
                 <p class="detail-offer" id="detail-offer">${offerText(product)}</p>
                 <dl>
                     <dt>Material</dt><dd>${escapeHTML(product.material || 'A consultar')}</dd>
@@ -453,6 +472,7 @@ function renderProductPage() {
                 <p class="sold-out-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Este produto está esgotado no momento.</p>
                 <button class="primary" disabled>Esgotado</button>` : `
                 ${hasVariations(product) ? variationsHTML(product) : ''}
+                ${quantityHTML()}
                 ${hasPrice ? `
                 <form class="coupon-form" id="coupon-form" novalidate>
                     <label for="coupon-input">Tem um cupom de desconto?</label>
@@ -479,9 +499,56 @@ function renderProductPage() {
         chosenVariation = product.variations.find((item) => String(item.id) === event.target.value) || null;
         $('#variation-options').classList.remove('is-missing');
         $('#variation-status').textContent = '';
-        const chosen = withVariation(product, chosenVariation);
-        $('#detail-price').innerHTML = priceHTML(chosen, couponPrice(chosen, appliedCoupon));
+        updateDetailPrice(product);
     });
+    setupQuantity(product);
+}
+
+// Preço da página do produto: variação escolhida × quantidade, com o cupom.
+function updateDetailPrice(product) {
+    const unit = withVariation(product, chosenVariation);
+    const total = withQuantity(unit, chosenQuantity);
+    $('#detail-price').innerHTML = priceHTML(total, couponPrice(total, appliedCoupon));
+    $('#detail-units').textContent = chosenQuantity > 1 && Number(finalPrice(unit)) > 0
+        ? `Total de ${quantityLabel(unit, chosenQuantity)} × ${money(finalPrice(unit))}${appliedCoupon ? ', com o cupom' : ''}`
+        : '';
+}
+
+/* Quantidade de unidades do pedido, escolhida na página do produto. */
+let chosenQuantity = 1;
+
+function quantityHTML() {
+    return `
+        <div class="quantity">
+            <label for="quantity-input">Quantidade</label>
+            <div class="quantity-control">
+                <button type="button" data-step="-1" aria-label="Diminuir quantidade" disabled><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+                <input id="quantity-input" type="number" inputmode="numeric" min="1" max="${MAX_QUANTITY}" step="1" value="1" autocomplete="off">
+                <button type="button" data-step="1" aria-label="Aumentar quantidade"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            </div>
+        </div>`;
+}
+
+function setupQuantity(product) {
+    const input = $('#quantity-input');
+    if (!input) return;
+    const buttons = document.querySelectorAll('.quantity-control [data-step]');
+
+    const update = (value) => {
+        chosenQuantity = Math.min(MAX_QUANTITY, Math.max(1, Math.trunc(Number(value)) || 1));
+        buttons.forEach((button) => {
+            button.disabled = chosenQuantity === (button.dataset.step === '1' ? MAX_QUANTITY : 1);
+        });
+        updateDetailPrice(product);
+    };
+
+    // Ao digitar, o campo pode ficar vazio por um instante; só é corrigido ao sair dele.
+    input.addEventListener('input', () => update(input.value));
+    input.addEventListener('change', () => { input.value = chosenQuantity; });
+    buttons.forEach((button) => button.addEventListener('click', () => {
+        update(chosenQuantity + Number(button.dataset.step));
+        input.value = chosenQuantity;
+    }));
 }
 
 /* Variação escolhida na página do produto: obrigatória para pedir. */
@@ -543,8 +610,7 @@ async function applyCoupon(product) {
 
     appliedCoupon = null;
     status.className = 'coupon-status';
-    const current = () => withVariation(product, chosenVariation);
-    $('#detail-price').innerHTML = priceHTML(current());
+    updateDetailPrice(product);
 
     if (!code) {
         status.textContent = '';
@@ -562,7 +628,7 @@ async function applyCoupon(product) {
         }
         appliedCoupon = data;
         input.value = data.code;
-        $('#detail-price').innerHTML = priceHTML(current(), couponPrice(current(), data));
+        updateDetailPrice(product);
         status.textContent = `Cupom ${data.code} aplicado: ${couponLabel(data)}${data.ends_on ? ` (válido até ${shortDate(data.ends_on)})` : ''}.`;
         status.classList.add('is-ok');
     } catch (error) {
@@ -581,16 +647,20 @@ function openWhatsApp(message) {
 }
 
 // Abre o WhatsApp direto com a mensagem do produto (*texto* fica em negrito no WhatsApp).
-function orderProduct(product, fallbackName = 'produto', coupon = null) {
+function orderProduct(product, fallbackName = 'produto', coupon = null, quantity = 1) {
     if (product?.sold_out) return;
     // Sem emojis: o WhatsApp Web corrompe alguns que chegam pelo link do wa.me.
-    const value = product ? couponPrice(product, coupon) : null;
-    const discounted = product && Number(value) < Number(product.price);
+    const total = product ? withQuantity(product, quantity) : null;
+    const value = product ? couponPrice(total, coupon) : null;
+    const discounted = product && Number(value) < Number(total.price);
+    const several = quantity > 1 && Number(value) > 0;
     const lines = product
         ? [
             `*Produto:* ${product.name}`,
             ...(product.variation ? [`*Opção:* ${product.variation}`] : []),
-            `*Valor:* ${money(value)}${discounted ? ` (de ${money(product.price)})` : ''}`,
+            `*Quantidade:* ${quantityLabel(product, quantity)}`,
+            ...(several ? [`*Valor ${/\bunid/i.test(product.variation || '') ? 'por pacote' : 'unitário'}:* ${money(finalPrice(product))}`] : []),
+            `*${several ? 'Valor total' : 'Valor'}:* ${money(value)}${discounted ? ` (de ${money(total.price)})` : ''}`,
             ...(product.on_sale ? [`*Promoção:* ${product.sale_label || 'Oferta'}`] : []),
             ...(coupon ? [`*Cupom:* ${coupon.code} (${couponLabel(coupon)})`] : []),
             `*Código:* ${product.id}`,
@@ -949,7 +1019,7 @@ document.addEventListener('click', (event) => {
     } else if (button.hasAttribute('data-request')) {
         const product = products.find((item) => Number(item.id) === Number(button.dataset.request));
         if (hasVariations(product) && !chosenVariation) askVariation();
-        else orderProduct(withVariation(product, chosenVariation), 'produto', appliedCoupon);
+        else orderProduct(withVariation(product, chosenVariation), 'produto', appliedCoupon, chosenQuantity);
     } else if (button.hasAttribute('data-whatsapp')) {
         if (!openWhatsApp('Olá, V3D! Vim pelo site e gostaria de tirar uma dúvida.')) alert('Número do WhatsApp não configurado.');
     } else if (button.hasAttribute('data-open-request')) {
