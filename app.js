@@ -691,12 +691,6 @@ function fillBanners() {
             ? `De <s>${money(product.price)}</s> por ${money(finalPrice(product))}`
             : money(finalPrice(product)));
     });
-    // Banners de categoria mostram quantos produtos há, não um "a partir de":
-    // o item mais barato da etiqueta nem sempre representa a categoria.
-    document.querySelectorAll('[data-count-tag]').forEach((item) => {
-        const count = products.filter(withTag(item.dataset.countTag)).length;
-        if (count) item.textContent = `${count} ${count === 1 ? 'produto' : 'produtos'}`;
-    });
 }
 
 /* Prateleiras: a "Mais procurados" da primeira tela e uma vitrine por

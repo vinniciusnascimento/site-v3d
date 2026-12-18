@@ -1645,6 +1645,13 @@ button:hover {
         animation-timeline: scroll(root);
         pointer-events: none
     }
+
+    /* No celular a barra não aparece. */
+    @media (max-width: 650px) {
+        body::before {
+            display: none
+        }
+    }
 }
 
 @keyframes scroll-progress {
@@ -3329,7 +3336,7 @@ footer p {
 }
 
 /* ============================================================
-   Primeira tela de loja: carrossel de banners, banners menores,
+   Primeira tela de loja: carrossel de banners,
    faixa de vantagens e prateleira "Mais procurados".
    ============================================================ */
 .storefront {
@@ -3339,16 +3346,12 @@ footer p {
 }
 
 .banners {
-    display: grid;
-    grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr);
-    grid-template-rows: 1fr 1fr;
-    gap: 14px;
     height: clamp(300px, 42vh, 430px)
 }
 
 /* Carrossel */
 .carousel {
-    grid-row: 1 / span 2;
+    height: 100%;
     position: relative;
     border-radius: 14px;
     overflow: hidden;
@@ -3584,89 +3587,6 @@ footer p {
     background: var(--green)
 }
 
-/* Banners menores */
-.mini-banner {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    padding: 18px 20px;
-    border-radius: 14px;
-    overflow: hidden;
-    isolation: isolate;
-    background: linear-gradient(135deg, var(--surface-2), var(--surface));
-    border: 1px solid var(--line);
-    transition: border-color .25s
-}
-
-.mini-banner>img {
-    position: absolute;
-    z-index: -1;
-    top: 0;
-    right: 0;
-    width: 58%;
-    height: 100%;
-    object-fit: cover;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 45%);
-    mask-image: linear-gradient(to right, transparent, #000 45%);
-    transition: transform .6s var(--ease)
-}
-
-.mini-banner:hover {
-    border-color: #9af34566
-}
-
-.mini-banner:hover>img {
-    transform: scale(1.06)
-}
-
-.mini-copy {
-    display: block;
-    max-width: 62%
-}
-
-.mini-copy small {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1.6px;
-    color: var(--green)
-}
-
-.mini-copy strong {
-    display: block;
-    font-family: var(--font-display);
-    font-size: clamp(16px, 1.3vw, 20px);
-    font-weight: 600;
-    line-height: 1.2
-}
-
-.mini-price {
-    display: block;
-    margin-top: 6px;
-    font-size: 13px;
-    color: #c4cbbd
-}
-
-.mini-go {
-    position: absolute;
-    right: 14px;
-    top: 14px;
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--green);
-    color: #14200c;
-    font-size: 13px;
-    transition: transform .25s var(--ease)
-}
-
-.mini-banner:hover .mini-go {
-    transform: translateX(3px)
-}
-
 /* Vantagens: quatro cartões separados, com o mesmo espaço dos banners. */
 .perks {
     list-style: none;
@@ -3870,14 +3790,7 @@ footer p {
 
 @media (max-width: 1000px) {
     .banners {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: clamp(280px, 46vw, 400px) 120px;
-        height: auto
-    }
-
-    .carousel {
-        grid-row: auto;
-        grid-column: 1 / -1
+        height: clamp(280px, 46vw, 400px)
     }
 
     .slide-copy {
@@ -3896,13 +3809,7 @@ footer p {
         padding: 12px 16px 28px
     }
 
-    .banners {
-        gap: 10px;
-        grid-template-rows: 300px 104px
-    }
-
-    .carousel,
-    .mini-banner {
+    .carousel {
         border-radius: 12px
     }
 
@@ -3968,41 +3875,6 @@ footer p {
         right: 14px;
         bottom: 16px;
         translate: none
-    }
-
-    .mini-banner {
-        padding: 12px
-    }
-
-    .mini-banner>img {
-        width: 75%;
-        opacity: .3
-    }
-
-    .mini-copy {
-        max-width: 100%
-    }
-
-    .mini-copy small {
-        font-size: 10px;
-        margin-bottom: 4px
-    }
-
-    .mini-copy strong {
-        font-size: 14px
-    }
-
-    .mini-price {
-        font-size: 12px;
-        margin-top: 4px
-    }
-
-    .mini-go {
-        width: 26px;
-        height: 26px;
-        right: 10px;
-        top: 10px;
-        font-size: 11px
     }
 
     /* Vantagens em uma linha que rola de lado. */
@@ -4216,9 +4088,8 @@ footer p {
    laterais maiores e mais espaço entre as seções.
    ============================================================ */
 @media (max-width: 650px) {
-    /* Sem os banners menores e sem a faixa de vantagens: o carrossel
+    /* Sem a faixa de vantagens: o carrossel
        vira o único destaque da primeira tela. */
-    .mini-banner,
     .perks {
         display: none
     }
@@ -4228,7 +4099,6 @@ footer p {
     }
 
     .banners {
-        display: block;
         height: auto
     }
 
