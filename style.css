@@ -4372,3 +4372,58 @@ footer p {
     margin: 0;
     -webkit-appearance: none
 }
+
+/* ============================================================
+   Página inicial editada no painel ("Editar site")
+   ============================================================ */
+/* Enquanto a configuração não chega, a página fica escondida. A animação
+   mostra o conteúdo mesmo que o script falhe. */
+.site-loading main {
+    opacity: 0;
+    animation: site-show 0s 3.5s forwards
+}
+
+@keyframes site-show {
+    to { opacity: 1 }
+}
+
+nav a[hidden],
+.christmas [hidden] {
+    display: none
+}
+
+.carousel.is-single .carousel-arrow,
+.carousel.is-single .carousel-dots {
+    display: none
+}
+
+.storefront>:first-child {
+    margin-top: 0
+}
+
+/* Banner sem foto em fundo escuro: camadas claras para aparecerem. */
+.slide:not(.slide-custom) .slide-layers i {
+    background: var(--green)
+}
+
+/* Preço no banner verde: escuro, como o resto do texto. */
+.slide-custom .slide-price {
+    color: #14200c
+}
+
+/* Destaque com a foto de um produto: sem o brilho da vela. */
+.no-candle .christmas-image::after {
+    display: none
+}
+
+/* As fotos dos produtos são quadradas: no destaque aparecem inteiras. */
+.christmas-image:has(img[data-image-id]) {
+    aspect-ratio: 1
+}
+
+/* Banner verde com foto, no celular: fundo claro atrás do texto escuro. */
+@media (max-width: 650px) {
+    .slide-custom:has(>img:not([hidden]))::before {
+        background: linear-gradient(to bottom, transparent 20%, rgb(154 243 69 / .82) 52%, #9af345)
+    }
+}

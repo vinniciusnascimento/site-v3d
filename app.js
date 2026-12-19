@@ -698,6 +698,189 @@ function reset() {
     render();
 }
 
+/* ============================================================
+   Página inicial editada no painel ("Editar site"): ordem das
+   seções, banners e textos. Sem resposta, vale o que está no HTML.
+   ============================================================ */
+let siteConfig = null;
+
+const SITE_CACHE = 'v3d-site';
+const SLIDE_CLASSES = { vermelho: 'slide-natal', dourado: 'slide-presepio', azul: 'slide-religiosos', verde: 'slide-custom' };
+const SITE_IMAGES = {
+    'presepio-completo': 'assets/presepio-completo-v3d (1).webp',
+    'presepio-natalino': 'assets/presepio-natalino.webp',
+};
+
+function readSiteCache() {
+    try {
+        return JSON.parse(localStorage.getItem(SITE_CACHE));
+    } catch {
+        return null;
+    }
+}
+
+// Espera a configuração por pouco tempo: numa conexão lenta, usa a da última
+// visita (ou o conteúdo padrão), e a nova fica guardada para a próxima.
+async function fetchSiteConfig() {
+    const cached = readSiteCache();
+    const request = fetch(`${API_URL}/site`)
+        .then((response) => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return response.json();
+        })
+        .then((config) => {
+            try {
+                localStorage.setItem(SITE_CACHE, JSON.stringify(config));
+            } catch {
+                // Sem armazenamento local, a próxima visita só não tem a cópia.
+            }
+            return config;
+        })
+        .catch((error) => {
+            console.error('Erro ao carregar a configuração do site:', error);
+            return cached;
+        });
+    const timeout = new Promise((resolve) => { setTimeout(resolve, cached ? 1200 : 2500, cached); });
+    return Promise.race([request, timeout]);
+}
+
+async function setupSite() {
+    if (!$('#carousel')) return; // só a página inicial é editável
+    try {
+        const config = await fetchSiteConfig();
+        if (config) applySite(config);
+    } catch (error) {
+        console.error('Erro ao montar a página inicial:', error);
+    } finally {
+        document.documentElement.classList.remove('site-loading');
+    }
+}
+
+// Título com a segunda linha colorida.
+const titleHTML = (title, highlight) => escapeHTML(title).replace(/\n/g, '<br>')
+    + (highlight ? `<br><em>${escapeHTML(highlight)}</em>` : '');
+
+function slideHTML(slide, index, total) {
+    const tag = index === 0 ? 'h1' : 'h2';
+    const position = `style="object-position:center ${{ topo: 'top', base: 'bottom' }[slide.image_position] || 'center'}"`;
+    const image = slide.image === 'produto'
+        ? `<img data-image-id="${Number(slide.product_id)}" ${position} alt="" hidden>`
+        : SITE_IMAGES[slide.image]
+            ? `<img src="${SITE_IMAGES[slide.image]}" ${position} alt="" ${index === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>`
+            : '<div class="slide-layers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+    const label = `${escapeHTML(slide.button_text)} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>`;
+    const href = {
+        produto: productURL(slide.product_id),
+        etiqueta: `produtos?etiqueta=${encodeURIComponent(slide.button_tag)}`,
+        catalogo: 'produtos',
+        destaque: '#natal',
+    }[slide.button_action];
+    return `
+        <article class="slide ${SLIDE_CLASSES[slide.color] || 'slide-presepio'}" aria-roledescription="slide" aria-label="${index + 1} de ${total}">
+            ${image}
+            <div class="slide-copy">
+                ${slide.kicker ? `<p class="slide-kicker"><i class="${escapeHTML(slide.icon)}" aria-hidden="true"></i> ${escapeHTML(slide.kicker)}</p>` : ''}
+                <${tag}>${titleHTML(slide.title, slide.highlight)}</${tag}>
+                ${slide.text || slide.show_price ? `<p>${escapeHTML(slide.text)} ${slide.show_price ? `<strong class="slide-price" data-price-id="${Number(slide.product_id)}"></strong>` : ''}</p>` : ''}
+                ${href
+                    ? `<a class="primary" href="${escapeHTML(href)}">${label}</a>`
+                    : `<button class="primary" type="button" ${slide.button_action === 'whatsapp' ? 'data-whatsapp' : 'data-open-request'}>${label}</button>`}
+            </div>
+        </article>`;
+}
+
+function applySite(config) {
+    const { sections, slides, perks, shelf, featured, custom, how } = config;
+    const setText = (element, value) => {
+        element.textContent = value;
+        element.hidden = !value;
+    };
+
+    $('#carousel-track').innerHTML = slides.map((slide, i) => slideHTML(slide, i, slides.length)).join('');
+    $('#carousel').classList.toggle('is-single', slides.length < 2);
+
+    $('.perks').innerHTML = perks.map((item) => `
+        <li><i class="${escapeHTML(item.icon)}" aria-hidden="true"></i><span><strong>${escapeHTML(item.title)}</strong> ${escapeHTML(item.text)}</span></li>`).join('');
+    $('#shelf-title').textContent = shelf.title;
+
+    const natal = $('#natal');
+    const photo = natal.querySelector('.christmas-image img');
+    photo.alt = featured.title;
+    if (featured.image === 'produto') {
+        photo.removeAttribute('src');
+        photo.dataset.imageId = featured.product_id;
+    } else {
+        photo.src = SITE_IMAGES[featured.image];
+    }
+    // O brilho de vela só combina com a foto do presépio aceso.
+    natal.classList.toggle('no-candle', featured.image !== 'presepio-natalino');
+    const tag = natal.querySelector('.christmas-tag');
+    tag.hidden = !featured.tag;
+    tag.innerHTML = `<i class="fa-solid fa-star" aria-hidden="true"></i> ${escapeHTML(featured.tag)}`;
+    const eyebrow = natal.querySelector('.eyebrow');
+    eyebrow.hidden = !featured.eyebrow;
+    eyebrow.innerHTML = `<i></i> ${escapeHTML(featured.eyebrow)}`;
+    $('#natal-title').innerHTML = titleHTML(featured.title, featured.highlight);
+    setText(natal.querySelector('.christmas-copy > p:not(.eyebrow):not(.christmas-price)'), featured.text);
+    const list = natal.querySelector('.christmas-list');
+    list.hidden = !featured.items.length;
+    list.innerHTML = featured.items.map((item) => `<li><i class="fa-solid fa-check" aria-hidden="true"></i> ${escapeHTML(item)}</li>`).join('');
+
+    const customBox = $('#personalize');
+    setText(customBox.querySelector('.eyebrow'), custom.eyebrow);
+    customBox.querySelector('h2').innerHTML = titleHTML(custom.title, custom.highlight);
+    setText(customBox.querySelector('p:not(.eyebrow)'), custom.text);
+    $('#custom-open').innerHTML = `${escapeHTML(custom.button_text)} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>`;
+
+    const howBox = $('#como-funciona');
+    setText(howBox.querySelector('.eyebrow'), how.eyebrow);
+    howBox.querySelector('h2').innerHTML = titleHTML(how.title);
+    howBox.querySelectorAll('.steps article').forEach((step, i) => {
+        step.querySelector('h3').textContent = how.steps[i].title;
+        setText(step.querySelector('p'), how.steps[i].text);
+    });
+
+    // Monta a página na ordem escolhida. Banners, vantagens e "Mais procurados"
+    // ficam dentro de um .storefront, e as vitrines dentro de um .vitrines:
+    // vizinhos do mesmo tipo dividem a mesma caixa, o que mantém os espaços.
+    const main = document.querySelector('main');
+    const parts = {
+        banner: $('.banners'), vantagens: $('.perks'), 'mais-procurados': $('#shelf-main'),
+        destaque: natal, personalize: customBox, 'como-funciona': howBox,
+    };
+    let box = null;
+    const boxFor = (className) => {
+        if (!box?.classList.contains(className)) {
+            box = document.createElement('div');
+            box.className = className;
+            box.shelves = [];
+            blocks.push(box);
+        }
+        return box;
+    };
+    const blocks = [];
+    sections.forEach((section) => {
+        if (section.id === 'vitrine') {
+            boxFor('vitrines').shelves.push(section);
+        } else if (['banner', 'vantagens', 'mais-procurados'].includes(section.id)) {
+            boxFor('storefront').append(parts[section.id]);
+        } else if (parts[section.id]) {
+            box = null;
+            blocks.push(parts[section.id]);
+        }
+    });
+    main.id = 'inicio'; // destino do logo, seja qual for a primeira seção
+    main.replaceChildren(...blocks);
+
+    // Menu e rodapé: sem links para seções escondidas.
+    document.querySelectorAll('nav a[href="#natal"]').forEach((link) => { link.textContent = featured.menu; });
+    document.querySelectorAll('nav a[href^="#"]').forEach((link) => {
+        link.hidden = !document.getElementById(link.getAttribute('href').slice(1));
+    });
+
+    siteConfig = config;
+}
+
 async function loadProducts() {
     const productPage = $('#product-page');
     if ($('#result-count')) $('#result-count').textContent = 'Carregando produtos...';
@@ -713,6 +896,7 @@ async function loadProducts() {
             $('#detail-content').innerHTML = '<p class="load-error">Erro de conexão com o catálogo. Tente novamente mais tarde.</p>';
             return;
         }
+        await siteReady;
         if ($('#result-count')) $('#result-count').textContent = 'Não foi possível carregar os produtos.';
         const box = $('#products') || $('#shelf-main .shelf-track');
         if (box) box.innerHTML = '<p class="load-error">Erro de conexão com o catálogo. Tente novamente mais tarde.</p>';
@@ -720,6 +904,7 @@ async function loadProducts() {
         return;
     }
 
+    await siteReady;
     products = Array.isArray(data) ? data : Array.isArray(data.products) ? data.products : Array.isArray(data.produtos) ? data.produtos : [];
     if (productPage) {
         renderProductPage();
@@ -733,7 +918,7 @@ async function loadProducts() {
     fillBanners();
     if ($('#shelf-main')) fillShelf($('#shelf-main'));
     renderCategoryShelves();
-    setupChristmas(findNativity());
+    setupChristmas(featuredProduct());
 }
 
 /* ============================================================
@@ -746,16 +931,17 @@ const withTag = (tag) => (product) => productTags(product).some((item) => normal
 // Fotos, preços e "a partir de" dos banners vêm do catálogo, então seguem
 // certos mesmo quando os produtos mudam no painel.
 function fillBanners() {
-    document.querySelectorAll('[data-image-of]').forEach((img) => {
-        const product = findProduct(...normalize(img.dataset.imageOf).split(' '));
+    const productOf = (id, name) => id ? productById(id) : findProduct(...normalize(name).split(' '));
+    document.querySelectorAll('[data-image-of], [data-image-id]').forEach((img) => {
+        const product = productOf(img.dataset.imageId, img.dataset.imageOf);
         if (!product || !hasPhoto(product)) return;
         img.onerror = () => { img.hidden = true; };
         img.onload = () => { img.hidden = false; };
         img.src = imageURL(product);
     });
     // Preço do banner: "De R$ X por R$ Y" só quando há promoção; senão, o valor.
-    document.querySelectorAll('[data-price-of]').forEach((item) => {
-        const product = findProduct(...normalize(item.dataset.priceOf).split(' '));
+    document.querySelectorAll('[data-price-of], [data-price-id]').forEach((item) => {
+        const product = productOf(item.dataset.priceId, item.dataset.priceOf);
         if (!product || !(Number(finalPrice(product)) > 0)) return;
         item.innerHTML = fromLabel(product) + (Number(finalPrice(product)) < Number(product.price)
             ? `De <s>${money(product.price)}</s> por ${money(finalPrice(product))}`
@@ -788,38 +974,48 @@ function tagCounts() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'));
 }
 
-// Monta as vitrines por categoria: Natal primeiro (temática), depois as
-// outras da maior para a menor.
-function renderCategoryShelves() {
-    const box = $('#vitrines');
-    if (!box) return;
+// Vitrines sem a configuração do painel: Natal primeiro (temática), depois
+// as outras da maior para a menor.
+function defaultShelves() {
     const tags = tagCounts().filter(([, count]) => count >= SHELF_MIN).map(([tag]) => tag)
         .sort((a, b) => Number(normalize(b) === 'natal') - Number(normalize(a) === 'natal'));
-    box.innerHTML = tags.map((tag) => {
-        const key = normalize(tag);
-        const copy = SHELF_COPY[key] || { title: tag, text: '', icon: 'fa-cube' };
-        const id = `vitrine-${key.replace(/[^a-z0-9]+/g, '-')}`;
-        const xmas = key === 'natal';
-        return `
-        <section class="shelf shelf-category${xmas ? ' shelf-xmas xmas-panel' : ''}" data-tag="${escapeHTML(tag)}" aria-labelledby="${id}">
-            ${xmas ? '<span class="xmas-snow" aria-hidden="true"></span>' : ''}
-            <div class="shelf-head">
-                <span class="shelf-icon" aria-hidden="true"><i class="fa-solid ${copy.icon}"></i></span>
-                <div class="shelf-heading">
-                    <h2 id="${id}" class="shelf-title">${escapeHTML(copy.title)}</h2>
-                    ${copy.text ? `<p>${escapeHTML(copy.text)}</p>` : ''}
-                </div>
-                <a class="shelf-all" href="produtos?etiqueta=${encodeURIComponent(tag)}">Ver todos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-            </div>
-            <div class="shelf-row">
-                <button class="shelf-arrow prev" type="button" data-shelf-step="-1" aria-label="Produtos anteriores de ${escapeHTML(copy.title)}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-                <div class="shelf-track" aria-labelledby="${id}"></div>
-                <button class="shelf-arrow next" type="button" data-shelf-step="1" aria-label="Próximos produtos de ${escapeHTML(copy.title)}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-            </div>
-        </section>`;
-    }).join('');
-    box.querySelectorAll('.shelf').forEach(bindShelf);
+    return tags.map((tag) => {
+        const copy = SHELF_COPY[normalize(tag)] || { title: tag, text: '', icon: 'fa-cube' };
+        return { tag, ...copy, icon: `fa-solid ${copy.icon}` };
+    });
+}
+
+function renderCategoryShelves() {
+    document.querySelectorAll('.vitrines').forEach((box) => {
+        box.innerHTML = (box.shelves || defaultShelves())
+            .filter(({ tag }) => products.some(withTag(tag)))
+            .map(categoryShelfHTML).join('');
+        box.querySelectorAll('.shelf').forEach(bindShelf);
+    });
     fillAllShelves();
+}
+
+function categoryShelfHTML({ tag, ...copy }) {
+    const key = normalize(tag);
+    const id = `vitrine-${key.replace(/[^a-z0-9]+/g, '-')}`;
+    const xmas = key === 'natal';
+    return `
+    <section class="shelf shelf-category${xmas ? ' shelf-xmas xmas-panel' : ''}" data-tag="${escapeHTML(tag)}" aria-labelledby="${id}">
+        ${xmas ? '<span class="xmas-snow" aria-hidden="true"></span>' : ''}
+        <div class="shelf-head">
+            <span class="shelf-icon" aria-hidden="true"><i class="${escapeHTML(copy.icon)}"></i></span>
+            <div class="shelf-heading">
+                <h2 id="${id}" class="shelf-title">${escapeHTML(copy.title)}</h2>
+                ${copy.text ? `<p>${escapeHTML(copy.text)}</p>` : ''}
+            </div>
+            <a class="shelf-all" href="produtos?etiqueta=${encodeURIComponent(tag)}">Ver todos <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        <div class="shelf-row">
+            <button class="shelf-arrow prev" type="button" data-shelf-step="-1" aria-label="Produtos anteriores de ${escapeHTML(copy.title)}"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <div class="shelf-track" aria-labelledby="${id}"></div>
+            <button class="shelf-arrow next" type="button" data-shelf-step="1" aria-label="Próximos produtos de ${escapeHTML(copy.title)}"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        </div>
+    </section>`;
 }
 
 // Destaques primeiro, depois as novidades, depois o resto. Com "seen", os
@@ -830,7 +1026,9 @@ function fillShelf(shelf, seen = null) {
     const tag = shelf.dataset.tag || '';
     const rank = (product) => (seen?.has(product.id) ? 8 : 0)
         + (product.sold_out ? 4 : 0) - (product.featured ? 2 : 0) - (product.is_new ? 1 : 0);
-    const list = products
+    // "Mais procurados" com os produtos escolhidos no painel, na ordem de lá.
+    const chosen = shelf.id === 'shelf-main' ? (siteConfig?.shelf.product_ids || []).map(productById).filter(Boolean) : [];
+    const list = chosen.length ? chosen : products
         .filter(tag ? withTag(tag) : () => true)
         .sort((a, b) => rank(a) - rank(b))
         .slice(0, SHELF_SIZE);
@@ -966,9 +1164,12 @@ function findProduct(...terms) {
     return products.find((product) => terms.every((term) => normalize(product.name).includes(term)));
 }
 
-// Produto do destaque de Natal: o Presépio Natalino Iluminado.
-function findNativity() {
-    return findProduct('presepio', 'iluminado');
+const productById = (id) => products.find((product) => String(product.id) === String(id));
+
+// Produto da seção de destaque: o escolhido no painel ou, sem configuração,
+// o Presépio Natalino Iluminado.
+function featuredProduct() {
+    return siteConfig ? productById(siteConfig.featured.product_id) : findProduct('presepio', 'iluminado');
 }
 
 function setupChristmas(product) {
@@ -1047,10 +1248,10 @@ $('#saved')?.addEventListener('click', () => {
 });
 $('#custom-open')?.addEventListener('click', () => openRequest());
 $('#christmas-order')?.addEventListener('click', () => {
-    const product = findNativity();
+    const product = featuredProduct();
     // Com variações, a escolha é feita na página do produto
     if (hasVariations(product)) location.href = productURL(product.id);
-    else orderProduct(product, 'Presépio Natalino Iluminado');
+    else orderProduct(product, siteConfig?.featured.title || 'Presépio Natalino Iluminado');
 });
 
 document.querySelectorAll('dialog').forEach((dialog) => dialog.addEventListener('click', (event) => {
@@ -1087,8 +1288,10 @@ $('#request-form')?.addEventListener('submit', (event) => {
 
 document.querySelectorAll('[data-year]').forEach((item) => { item.textContent = new Date().getFullYear(); });
 
-setupScrollUI();
-setupCarousel();
-setupShelf();
-setupReveals();
+const siteReady = setupSite().then(() => {
+    setupScrollUI();
+    setupCarousel();
+    setupShelf();
+    setupReveals();
+});
 loadProducts();

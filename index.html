@@ -14,6 +14,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link rel="stylesheet" href="style.css">
+    <!-- Espera a configuração do painel antes de mostrar a página (ver setupSite no app.js). -->
+    <script>document.documentElement.classList.add('site-loading')</script>
 </head>
 
 <body>
@@ -32,6 +34,8 @@
             <span id="fav-count"><i class="fa-regular fa-heart" aria-hidden="true"></i> 0</span>
         </button>
     </header>
+    <!-- Conteúdo padrão. O app.js troca a ordem, os banners e os textos pelo que
+         foi publicado em "Editar site", no painel. -->
     <main>
         <!-- Primeira tela no estilo de loja: carrossel de banners,
              faixa de vantagens e uma prateleira de produtos. -->
